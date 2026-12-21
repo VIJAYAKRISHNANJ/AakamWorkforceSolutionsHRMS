@@ -7,6 +7,7 @@ import { ChangePasswordPage } from './pages/ChangePasswordPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { LoginPage } from './pages/LoginPage'
 import { ModulePlaceholder } from './pages/ModulePlaceholder'
+import { AdminPage } from './pages/admin/AdminPage'
 
 function RequireAuth({ children, allowPasswordChange = false }: { children: ReactNode; allowPasswordChange?: boolean }) {
   const { user } = useAuth()
@@ -39,7 +40,8 @@ export default function App() {
             }
           >
             <Route index element={<DashboardPage />} />
-            {NAV.filter((n) => n.path !== '/').map((n) => (
+            <Route path="admin/*" element={<AdminPage />} />
+            {NAV.filter((n) => n.path !== '/' && n.path !== '/admin').map((n) => (
               <Route key={n.path} path={n.path.slice(1) + '/*'} element={<ModulePlaceholder item={n} />} />
             ))}
           </Route>

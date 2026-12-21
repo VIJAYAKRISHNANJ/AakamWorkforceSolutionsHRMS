@@ -303,10 +303,44 @@ namespace Aakam.Hrms.Api.Data.Migrations
                     b.HasKey("Id")
                         .HasName("pk_login_history");
 
+                    b.HasIndex("TenantId", "OccurredAtUtc")
+                        .HasDatabaseName("ix_login_history_tenant_id_occurred_at_utc");
+
                     b.HasIndex("UserId", "OccurredAtUtc")
                         .HasDatabaseName("ix_login_history_user_id_occurred_at_utc");
 
                     b.ToTable("login_history", (string)null);
+                });
+
+            modelBuilder.Entity("Aakam.Hrms.Api.Domain.PasswordHistory", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("PasswordHash")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("password_hash");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_password_history");
+
+                    b.HasIndex("UserId", "CreatedAtUtc")
+                        .HasDatabaseName("ix_password_history_user_id_created_at_utc");
+
+                    b.ToTable("password_history", (string)null);
                 });
 
             modelBuilder.Entity("Aakam.Hrms.Api.Domain.Tenant", b =>
@@ -486,6 +520,16 @@ namespace Aakam.Hrms.Api.Data.Migrations
                         .HasConstraintName("fk_users_tenants_tenant_id");
 
                     b.Navigation("Tenant");
+                });
+
+            modelBuilder.Entity("Aakam.Hrms.Api.Domain.PasswordHistory", b =>
+                {
+                    b.HasOne("Aakam.Hrms.Api.Domain.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_password_history_users_user_id");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>

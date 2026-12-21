@@ -28,6 +28,8 @@ export interface NavItem {
   phase: number
   section: 'Overview' | 'Organization' | 'Recruitment' | 'Workforce' | 'Payroll' | 'Growth' | 'System'
   description: string
+  /** Shown only to users holding at least one of these permissions */
+  anyPermission?: string[]
 }
 
 export const NAV: NavItem[] = [
@@ -55,8 +57,14 @@ export const NAV: NavItem[] = [
   { path: '/training', label: 'Training', icon: GraduationCap, phase: 14, section: 'Growth', description: 'Courses, sessions, assessments and certificates.' },
   { path: '/reports', label: 'Reports', icon: BarChart3, phase: 13, section: 'Growth', description: 'HR, recruitment, attendance, payroll and staffing reports.' },
 
-  { path: '/admin', label: 'Users & Roles', icon: Shield, phase: 2, section: 'System', description: 'Users, roles, permissions and audit log.' },
+  { path: '/admin', label: 'Users & Roles', icon: Shield, phase: 2, section: 'System', description: 'Users, roles, permissions and audit log.', anyPermission: ['users.read', 'roles.read', 'audit.read'] },
 ]
 
 /** Bottom tab bar on phones: the five most-used destinations */
 export const MOBILE_TABS = ['/', '/attendance', '/leave', '/approvals'] as const
+
+/** Navigation items the user may see */
+export function visibleNav(permissions: string[] | undefined): NavItem[] {
+  const held = new Set(permissions ?? [])
+  return NAV.filter((n) => !n.anyPermission || n.anyPermission.some((p) => held.has(p)))
+}

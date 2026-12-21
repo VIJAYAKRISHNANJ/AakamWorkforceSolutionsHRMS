@@ -10,6 +10,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Tenant> Tenants => Set<Tenant>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<LoginHistory> LoginHistory => Set<LoginHistory>();
+    public DbSet<PasswordHistory> PasswordHistory => Set<PasswordHistory>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -63,6 +64,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             e.Property(l => l.IpAddress).HasMaxLength(64);
             e.Property(l => l.UserAgent).HasMaxLength(512);
             e.HasIndex(l => new { l.UserId, l.OccurredAtUtc });
+            e.HasIndex(l => new { l.TenantId, l.OccurredAtUtc });
+        });
+
+        b.Entity<PasswordHistory>(e =>
+        {
+            e.ToTable("password_history");
+            e.HasIndex(p => new { p.UserId, p.CreatedAtUtc });
+            e.HasOne<AppUser>().WithMany().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

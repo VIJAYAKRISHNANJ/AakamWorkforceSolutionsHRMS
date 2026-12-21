@@ -1,12 +1,12 @@
 import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
-import { NAV } from '../layout/nav'
+import { visibleNav } from '../layout/nav'
 
 export function DashboardPage() {
   const { user } = useAuth()
   const firstName = user?.name.split(' ')[0] ?? ''
-  const modules = NAV.filter((n) => n.path !== '/')
+  const modules = visibleNav(user?.permissions).filter((n) => n.path !== '/')
 
   return (
     <div className="mx-auto max-w-7xl p-4 lg:p-8">

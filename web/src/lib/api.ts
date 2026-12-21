@@ -17,6 +17,7 @@ export interface CurrentUser {
   name: string
   email: string
   roles: Role[]
+  permissions: string[]
   tenantName: string
   mustChangePassword: boolean
 }
@@ -89,4 +90,97 @@ export const authApi = {
       body: JSON.stringify({ currentPassword, newPassword }),
     }),
   logout: () => apiFetch<void>('/auth/logout', { method: 'POST' }),
+}
+
+// ---------- Admin: users, roles, audit (Phase 2) ----------
+
+export interface Paged<T> {
+  items: T[]
+  total: number
+  page: number
+  pageSize: number
+}
+
+export interface UserListItem {
+  id: string
+  fullName: string
+  email: string
+  roles: Role[]
+  isActive: boolean
+  isLockedOut: boolean
+  mustChangePassword: boolean
+  lastLoginAtUtc: string | null
+  createdAtUtc: string
+}
+
+export interface TempPasswordResponse {
+  user: UserListItem
+  temporaryPassword: string
+}
+
+export interface RoleInfo {
+  id: string
+  name: Role
+  description: string | null
+  isSystem: boolean
+  editable: boolean
+  userCount: number
+  permissions: string[]
+}
+
+export interface PermissionInfo {
+  key: string
+  module: string
+  label: string
+}
+
+export interface AuditItem {
+  id: number
+  occurredAtUtc: string
+  userName: string | null
+  action: string
+  entity: string | null
+  entityId: string | null
+  details: string | null
+  ipAddress: string | null
+}
+
+export interface LoginItem {
+  id: number
+  occurredAtUtc: string
+  userNameAttempted: string
+  succeeded: boolean
+  failureReason: string | null
+  ipAddress: string | null
+  userAgent: string | null
+}
+
+function qs(params: Record<string, string | number | boolean | undefined | null>) {
+  const p = new URLSearchParams()
+  for (const [k, v] of Object.entries(params)) if (v !== undefined && v !== null && v !== '') p.set(k, String(v))
+  const q = p.toString()
+  return q ? '?' + q : ''
+}
+
+export const adminApi = {
+  listUsers: (f: { search?: string; role?: string; status?: string; page?: number; pageSize?: number }) =>
+    apiFetch<Paged<UserListItem>>('/users' + qs(f)),
+  createUser: (fullName: string, email: string, roles: string[]) =>
+    apiFetch<TempPasswordResponse>('/users', { method: 'POST', body: JSON.stringify({ fullName, email, roles }) }),
+  updateUser: (id: string, fullName: string, roles: string[], isActive: boolean) =>
+    apiFetch<UserListItem>(`/users/${id}`, { method: 'PUT', body: JSON.stringify({ fullName, roles, isActive }) }),
+  unlockUser: (id: string) => apiFetch<UserListItem>(`/users/${id}/unlock`, { method: 'POST' }),
+  resetPassword: (id: string) => apiFetch<TempPasswordResponse>(`/users/${id}/reset-password`, { method: 'POST' }),
+
+  listRoles: () => apiFetch<{ roles: RoleInfo[]; allPermissions: PermissionInfo[] }>('/roles'),
+  setRolePermissions: (id: string, permissions: string[]) =>
+    apiFetch<{ roles: RoleInfo[]; allPermissions: PermissionInfo[] }>(`/roles/${id}/permissions`, {
+      method: 'PUT',
+      body: JSON.stringify({ permissions }),
+    }),
+
+  auditLogs: (f: { search?: string; action?: string; from?: string; to?: string; page?: number }) =>
+    apiFetch<Paged<AuditItem>>('/audit-logs' + qs(f)),
+  loginHistory: (f: { search?: string; succeeded?: boolean; from?: string; to?: string; page?: number }) =>
+    apiFetch<Paged<LoginItem>>('/login-history' + qs(f)),
 }

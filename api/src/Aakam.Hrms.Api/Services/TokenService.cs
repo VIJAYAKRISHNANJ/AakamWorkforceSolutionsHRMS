@@ -30,7 +30,7 @@ public class TokenService(JwtOptions options)
 {
     public const string TenantClaim = "tenant_id";
 
-    public IssuedToken Issue(AppUser user, IEnumerable<string> roles)
+    public IssuedToken Issue(AppUser user, IEnumerable<string> roles, IEnumerable<string> permissions)
     {
         var expires = DateTime.UtcNow.AddMinutes(options.AccessTokenMinutes);
         var claims = new List<Claim>
@@ -44,6 +44,7 @@ public class TokenService(JwtOptions options)
             new("stamp", user.SecurityStamp ?? ""),
         };
         claims.AddRange(roles.Select(r => new Claim(ClaimTypes.Role, r)));
+        claims.AddRange(permissions.Select(p => new Claim(Permissions.ClaimType, p)));
 
         var token = new JwtSecurityToken(
             issuer: options.Issuer,

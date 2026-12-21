@@ -3,18 +3,20 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Bell, KeyRound, LogOut, Menu, Search, X } from 'lucide-react'
 import { Brand } from '../components/Brand'
 import { useAuth } from '../auth/AuthContext'
-import { MOBILE_TABS, NAV, type NavItem } from './nav'
+import { MOBILE_TABS, NAV, visibleNav, type NavItem } from './nav'
 
 const SECTIONS = ['Overview', 'Organization', 'Recruitment', 'Workforce', 'Payroll', 'Growth', 'System'] as const
 
 function SideNav({ onNavigate }: { onNavigate?: () => void }) {
+  const { user } = useAuth()
+  const items = visibleNav(user?.permissions)
   return (
     <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-4">
-      {SECTIONS.map((section) => (
+      {SECTIONS.filter((section) => items.some((n) => n.section === section)).map((section) => (
         <div key={section}>
           <p className="text-muted px-3 pb-2 text-[11px] font-semibold tracking-[0.18em] uppercase">{section}</p>
           <ul className="space-y-0.5">
-            {NAV.filter((n) => n.section === section).map((item) => (
+            {items.filter((n) => n.section === section).map((item) => (
               <li key={item.path}>
                 <NavLink
                   to={item.path}

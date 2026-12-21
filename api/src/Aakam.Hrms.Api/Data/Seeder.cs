@@ -30,9 +30,41 @@ public static class Seeder
 
         foreach (var (name, description) in Roles.Standard)
         {
-            if (await roles.RoleExistsAsync(name)) continue;
-            var result = await roles.CreateAsync(new AppRole { Name = name, Description = description, IsSystem = true });
-            if (!result.Succeeded) throw new InvalidOperationException($"Could not create role {name}: {Describe(result)}");
+            var role = await roles.FindByNameAsync(name);
+            if (role is null)
+            {
+                role = new AppRole { Name = name, Description = description, IsSystem = true };
+                var result = await roles.CreateAsync(role);
+                if (!result.Succeeded) throw new InvalidOperationException($"Could not create role {name}: {Describe(result)}");
+            }
+
+            // Default permissions, applied only to a role that has none yet (admins' later edits are kept)
+            var hasAny = await db.RoleClaims.AnyAsync(c => c.RoleId == role.Id && c.ClaimType == Permissions.ClaimType);
+            if (!hasAny && Permissions.Defaults.TryGetValue(name, out var perms) && perms.Length > 0)
+            {
+                db.RoleClaims.AddRange(perms.Select(p => new IdentityRoleClaim<Guid>
+                {
+                    RoleId = role.Id, ClaimType = Permissions.ClaimType, ClaimValue = p,
+                }));
+                await db.SaveChangesAsync();
+            }
+        }
+
+        // SuperAdmin always holds every permission, including ones added by later modules
+        var super = await roles.FindByNameAsync(Roles.SuperAdmin);
+        if (super is not null)
+        {
+            var held = await db.RoleClaims.Where(c => c.RoleId == super.Id && c.ClaimType == Permissions.ClaimType)
+                .Select(c => c.ClaimValue).ToListAsync();
+            var missing = Permissions.All.Select(p => p.Key).Except(held!).ToList();
+            if (missing.Count > 0)
+            {
+                db.RoleClaims.AddRange(missing.Select(p => new IdentityRoleClaim<Guid>
+                {
+                    RoleId = super.Id, ClaimType = Permissions.ClaimType, ClaimValue = p,
+                }));
+                await db.SaveChangesAsync();
+            }
         }
 
         var email = config["Seed:AdminEmail"];

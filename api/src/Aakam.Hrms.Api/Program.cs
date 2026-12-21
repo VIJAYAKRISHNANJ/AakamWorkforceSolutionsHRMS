@@ -44,13 +44,16 @@ builder.Services
     })
     .AddRoles<AppRole>()
     .AddEntityFrameworkStores<AppDbContext>()
-    .AddDefaultTokenProviders();
+    .AddDefaultTokenProviders()
+    .AddPasswordValidator<PasswordHistoryValidator>();
 
 // Sign-in tokens
 var jwt = builder.Configuration.GetSection(JwtOptions.Section).Get<JwtOptions>() ?? new JwtOptions();
 builder.Services.AddSingleton(jwt);
 builder.Services.AddSingleton<TokenService>();
 builder.Services.AddScoped<AuditService>();
+builder.Services.AddScoped<PermissionService>();
+builder.Services.AddScoped<CurrentUser>();
 
 JwtSecurityTokenHandler.DefaultMapInboundClaims = false;
 builder.Services
@@ -77,11 +80,22 @@ builder.Services
                 var user = await users.FindByIdAsync(ctx.Principal?.FindFirst(JwtRegisteredClaimNames.Sub)?.Value ?? "");
                 var stamp = ctx.Principal?.FindFirst("stamp")?.Value;
                 if (user is null || !user.IsActive || user.SecurityStamp != stamp)
+                {
                     ctx.Fail("Session is no longer valid.");
+                    return;
+                }
+                // Until the starting password is replaced, only the sign-in endpoints are reachable (FR-AUTH-012)
+                if (user.MustChangePassword && !ctx.HttpContext.Request.Path.StartsWithSegments("/api/v1/auth"))
+                    ctx.Fail("Password change required.");
             },
         };
     });
-builder.Services.AddAuthorization();
+// One policy per permission, e.g. RequireAuthorization("users.manage") (FR-RBAC-001)
+builder.Services.AddAuthorization(o =>
+{
+    foreach (var (key, _, _) in Permissions.All)
+        o.AddPolicy(key, p => p.RequireAuthenticatedUser().RequireClaim(Permissions.ClaimType, key));
+});
 
 // Slow down password guessing (NFR-05)
 builder.Services.AddRateLimiter(o =>
@@ -123,6 +137,9 @@ app.UseAuthorization();
 var v1 = app.MapGroup("/api/v1");
 v1.MapHealthEndpoints();
 v1.MapAuthEndpoints();
+v1.MapUserEndpoints();
+v1.MapRoleEndpoints();
+v1.MapAuditEndpoints();
 
 // Apply database migrations and first-run data
 if (app.Configuration.GetValue("Database:MigrateAndSeedOnStartup", app.Environment.IsDevelopment()))
