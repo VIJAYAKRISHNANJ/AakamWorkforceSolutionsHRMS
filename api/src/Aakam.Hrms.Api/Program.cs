@@ -7,15 +7,28 @@ using Aakam.Hrms.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Hosting.WindowsServices;
 using Microsoft.IdentityModel.Tokens;
 
-var builder = WebApplication.CreateBuilder(args);
-
-// Machine-specific settings (database password etc.), never committed
-if (builder.Environment.IsDevelopment())
+// Outside development and automated tests (office service, started by hand, cloud) settings and the web app always
+// sit next to the program, whatever folder it was started from. In development "dotnet run" uses the project folder.
+var environmentName = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "";
+var isDevelopment = environmentName.Equals("Development", StringComparison.OrdinalIgnoreCase);
+var isTesting = environmentName.Equals("Testing", StringComparison.OrdinalIgnoreCase);
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 {
+    Args = args,
+    ContentRootPath = WindowsServiceHelpers.IsWindowsService() || !(isDevelopment || isTesting) ? AppContext.BaseDirectory : default,
+});
+builder.Services.AddWindowsService(o => o.ServiceName = "AakamHRMS");
+// Errors from the service appear in Event Viewer > Windows Logs > Application under this name (setup.ps1 registers it)
+if (OperatingSystem.IsWindows())
+    builder.Services.Configure<Microsoft.Extensions.Logging.EventLog.EventLogSettings>(WindowsEventLog.Configure);
+
+// Machine-specific settings (database password, signing key, address to listen on), never committed.
+// Automated tests supply their own settings and must never pick up a developer's real database.
+if (!isTesting)
     builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
-}
 
 // Standard error format (RFC 7807 problem details) for every failed request
 builder.Services.AddProblemDetails();
@@ -103,7 +116,11 @@ builder.Services.AddRateLimiter(o =>
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     o.AddPolicy(AuthEndpoints.LoginRateLimit, ctx => RateLimitPartition.GetFixedWindowLimiter(
         ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = builder.Configuration.GetValue("RateLimit:LoginPerMinute", 10),
+            Window = TimeSpan.FromMinutes(1),
+        }));
 });
 
 // Allow the web app (dev server and deployed site) to call the API
@@ -123,10 +140,20 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi(); // /openapi/v1.json
 }
-else
+else if (app.Configuration.GetValue("Server:RequireHttps", false))
 {
+    // Turn on once the server has a certificate (cloud). An office-network install uses plain http.
     app.UseHsts();
     app.UseHttpsRedirection();
+}
+
+// Office/cloud install: the API also serves the built web app from wwwroot, so staff use one address
+var webRoot = Path.Combine(app.Environment.ContentRootPath, "wwwroot");
+var servesWeb = Directory.Exists(webRoot);
+if (servesWeb)
+{
+    app.UseDefaultFiles();
+    app.UseStaticFiles();
 }
 
 app.UseCors();
@@ -141,6 +168,13 @@ v1.MapUserEndpoints();
 v1.MapRoleEndpoints();
 v1.MapAuditEndpoints();
 
+if (servesWeb)
+{
+    // Unknown /api addresses stay a 404; every other path loads the app (its own router handles it)
+    app.MapFallback("/api/{**rest}", () => Results.Problem(statusCode: 404, title: "Not found"));
+    app.MapFallbackToFile("index.html");
+}
+
 // Apply database migrations and first-run data
 if (app.Configuration.GetValue("Database:MigrateAndSeedOnStartup", app.Environment.IsDevelopment()))
 {
@@ -149,3 +183,6 @@ if (app.Configuration.GetValue("Database:MigrateAndSeedOnStartup", app.Environme
 }
 
 app.Run();
+
+// Lets the automated tests start the real app in memory (WebApplicationFactory<Program>)
+public partial class Program;

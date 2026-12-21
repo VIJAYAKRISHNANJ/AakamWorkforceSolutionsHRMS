@@ -26,3 +26,6 @@ Thumbs.db
 # Local-only settings and setup scripts (contain dev passwords)
 appsettings.Local.json
 *.local.sql
+
+# Office install package (built by deploy/office/build-office.cmd)
+dist-office/

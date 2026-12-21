@@ -2,4 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/Aakam.Hrms.Api/Aakam.Hrms.Api.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Aakam.Hrms.Api.Tests/Aakam.Hrms.Api.Tests.csproj" />
+  </Folder>
 </Solution>
