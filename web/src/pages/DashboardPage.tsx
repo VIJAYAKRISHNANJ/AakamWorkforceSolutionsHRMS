@@ -14,8 +14,7 @@ export function DashboardPage() {
         <p className="text-xs font-semibold tracking-[0.25em] text-white/85">AAKAM HRMS</p>
         <h2 className="mt-2 text-2xl font-bold lg:text-3xl">Welcome, {firstName}</h2>
         <p className="mt-2 max-w-2xl text-white/90">
-          Phase 1 is in place: sign-in, the app layout for laptop, desktop and phone, and the module map below. Each
-          module unlocks in the phase shown on its card.
+          You are signed in to {user?.tenantName}. Each module below unlocks in the build phase shown on its card.
         </p>
       </section>
 

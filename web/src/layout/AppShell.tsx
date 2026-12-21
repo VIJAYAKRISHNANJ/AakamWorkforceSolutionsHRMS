@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { Bell, LogOut, Menu, Search, X } from 'lucide-react'
+import { Bell, KeyRound, LogOut, Menu, Search, X } from 'lucide-react'
 import { Brand } from '../components/Brand'
 import { useAuth } from '../auth/AuthContext'
 import { MOBILE_TABS, NAV, type NavItem } from './nav'
@@ -106,6 +106,14 @@ export function AppShell() {
             <div className="bg-brand-gradient grid size-9 place-items-center rounded-full text-sm font-semibold text-white">
               {initials}
             </div>
+            <NavLink
+              to="/change-password"
+              aria-label="Change password"
+              title="Change password"
+              className="text-muted hover:text-ink rounded-lg p-2"
+            >
+              <KeyRound className="size-5" />
+            </NavLink>
             <button
               onClick={logout}
               aria-label="Sign out"

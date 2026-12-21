@@ -22,3 +22,7 @@ appsettings.*.local.json
 .idea/
 .DS_Store
 Thumbs.db
+
+# Local-only settings and setup scripts (contain dev passwords)
+appsettings.Local.json
+*.local.sql

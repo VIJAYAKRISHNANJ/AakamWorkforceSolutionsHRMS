@@ -15,7 +15,7 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false)
 
   const from = (location.state as { from?: string } | null)?.from ?? '/'
-  if (user) return <Navigate to={from} replace />
+  if (user) return <Navigate to={user.mustChangePassword ? '/change-password' : from} replace />
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
@@ -26,8 +26,8 @@ export function LoginPage() {
     }
     setBusy(true)
     try {
-      await login(username.trim(), password)
-      navigate(from, { replace: true })
+      const signedIn = await login(username.trim(), password)
+      navigate(signedIn.mustChangePassword ? '/change-password' : from, { replace: true })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Sign in failed.')
     } finally {

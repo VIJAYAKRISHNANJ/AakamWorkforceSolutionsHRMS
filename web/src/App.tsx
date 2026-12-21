@@ -3,14 +3,17 @@ import type { ReactNode } from 'react'
 import { AuthProvider, useAuth } from './auth/AuthContext'
 import { AppShell } from './layout/AppShell'
 import { NAV } from './layout/nav'
+import { ChangePasswordPage } from './pages/ChangePasswordPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { LoginPage } from './pages/LoginPage'
 import { ModulePlaceholder } from './pages/ModulePlaceholder'
 
-function RequireAuth({ children }: { children: ReactNode }) {
+function RequireAuth({ children, allowPasswordChange = false }: { children: ReactNode; allowPasswordChange?: boolean }) {
   const { user } = useAuth()
   const location = useLocation()
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  // A starting password must be replaced before anything else (FR-AUTH-012)
+  if (user.mustChangePassword && !allowPasswordChange) return <Navigate to="/change-password" replace />
   return children
 }
 
@@ -20,6 +23,14 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+          <Route
+            path="/change-password"
+            element={
+              <RequireAuth allowPasswordChange>
+                <ChangePasswordPage />
+              </RequireAuth>
+            }
+          />
           <Route
             element={
               <RequireAuth>

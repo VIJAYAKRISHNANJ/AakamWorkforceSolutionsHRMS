@@ -1,0 +1,68 @@
+using Aakam.Hrms.Api.Domain;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+
+namespace Aakam.Hrms.Api.Data;
+
+public class AppDbContext(DbContextOptions<AppDbContext> options)
+    : IdentityDbContext<AppUser, AppRole, Guid>(options)
+{
+    public DbSet<Tenant> Tenants => Set<Tenant>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<LoginHistory> LoginHistory => Set<LoginHistory>();
+
+    protected override void OnModelCreating(ModelBuilder b)
+    {
+        base.OnModelCreating(b);
+
+        // Identity tables get plain names: users, roles, user_roles ...
+        b.Entity<AppUser>().ToTable("users");
+        b.Entity<AppRole>().ToTable("roles");
+        b.Entity<Microsoft.AspNetCore.Identity.IdentityUserRole<Guid>>().ToTable("user_roles");
+        b.Entity<Microsoft.AspNetCore.Identity.IdentityUserClaim<Guid>>().ToTable("user_claims");
+        b.Entity<Microsoft.AspNetCore.Identity.IdentityUserLogin<Guid>>().ToTable("user_logins");
+        b.Entity<Microsoft.AspNetCore.Identity.IdentityUserToken<Guid>>().ToTable("user_tokens");
+        b.Entity<Microsoft.AspNetCore.Identity.IdentityRoleClaim<Guid>>().ToTable("role_claims");
+
+        b.Entity<Tenant>(e =>
+        {
+            e.Property(t => t.Code).HasMaxLength(32);
+            e.Property(t => t.Name).HasMaxLength(200);
+            e.HasIndex(t => t.Code).IsUnique();
+        });
+
+        b.Entity<AppUser>(e =>
+        {
+            e.Property(u => u.FullName).HasMaxLength(200);
+            e.HasOne(u => u.Tenant).WithMany().HasForeignKey(u => u.TenantId).OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(u => u.TenantId);
+        });
+
+        b.Entity<AppRole>(e => e.Property(r => r.Description).HasMaxLength(300));
+
+        b.Entity<AuditLog>(e =>
+        {
+            e.ToTable("audit_logs");
+            e.Property(a => a.Action).HasMaxLength(100);
+            e.Property(a => a.Entity).HasMaxLength(100);
+            e.Property(a => a.EntityId).HasMaxLength(100);
+            e.Property(a => a.UserName).HasMaxLength(256);
+            e.Property(a => a.Details).HasColumnType("jsonb");
+            e.Property(a => a.IpAddress).HasMaxLength(64);
+            e.Property(a => a.UserAgent).HasMaxLength(512);
+            e.Property(a => a.RequestId).HasMaxLength(128);
+            e.HasIndex(a => new { a.TenantId, a.OccurredAtUtc });
+            e.HasIndex(a => new { a.Entity, a.EntityId });
+        });
+
+        b.Entity<LoginHistory>(e =>
+        {
+            e.ToTable("login_history");
+            e.Property(l => l.UserNameAttempted).HasMaxLength(256);
+            e.Property(l => l.FailureReason).HasMaxLength(100);
+            e.Property(l => l.IpAddress).HasMaxLength(64);
+            e.Property(l => l.UserAgent).HasMaxLength(512);
+            e.HasIndex(l => new { l.UserId, l.OccurredAtUtc });
+        });
+    }
+}

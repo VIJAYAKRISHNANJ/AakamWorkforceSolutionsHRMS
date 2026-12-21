@@ -1,8 +1,6 @@
 // Thin wrapper around fetch for the Aakam HRMS API (/api/v1).
-import { mockLogin } from './mockApi'
 
 const API_BASE = (import.meta.env.VITE_API_URL ?? '') + '/api/v1'
-const USE_MOCK = import.meta.env.VITE_USE_MOCK_API === 'true'
 
 export type Role =
   | 'SuperAdmin'
@@ -20,6 +18,7 @@ export interface CurrentUser {
   email: string
   roles: Role[]
   tenantName: string
+  mustChangePassword: boolean
 }
 
 export interface LoginResponse {
@@ -44,6 +43,12 @@ export const tokenStore = {
   clear: () => localStorage.removeItem(TOKEN_KEY),
 }
 
+/** Called when a signed-in request comes back 401 (session expired or revoked). */
+let onUnauthorized: (() => void) | null = null
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  onUnauthorized = handler
+}
+
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers)
   headers.set('Accept', 'application/json')
@@ -59,7 +64,9 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
   }
 
   if (!res.ok) {
+    if (res.status === 401 && token && !path.startsWith('/auth/login')) onUnauthorized?.()
     let message = `Request failed (${res.status})`
+    if (res.status === 429) message = 'Too many attempts. Please wait a minute and try again.'
     try {
       const body = await res.json()
       message = body.detail ?? body.title ?? body.message ?? message
@@ -74,10 +81,12 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
 
 export const authApi = {
   login: (username: string, password: string) =>
-    USE_MOCK
-      ? mockLogin(username, password)
-      : apiFetch<LoginResponse>('/auth/login', {
-          method: 'POST',
-          body: JSON.stringify({ username, password }),
-        }),
+    apiFetch<LoginResponse>('/auth/login', { method: 'POST', body: JSON.stringify({ username, password }) }),
+  me: () => apiFetch<CurrentUser>('/auth/me'),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    apiFetch<LoginResponse>('/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify({ currentPassword, newPassword }),
+    }),
+  logout: () => apiFetch<void>('/auth/logout', { method: 'POST' }),
 }
