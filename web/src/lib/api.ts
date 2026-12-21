@@ -90,6 +90,33 @@ export const authApi = {
       body: JSON.stringify({ currentPassword, newPassword }),
     }),
   logout: () => apiFetch<void>('/auth/logout', { method: 'POST' }),
+  forgotPassword: (email: string) =>
+    apiFetch<{ message: string }>('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) }),
+  resetPassword: (email: string, token: string, newPassword: string) =>
+    apiFetch<{ message: string }>('/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify({ email, token, newPassword }),
+    }),
+}
+
+// ---------- Notifications (bell) ----------
+
+export interface NotificationItem {
+  id: number
+  kind: string
+  title: string
+  body: string | null
+  link: string | null
+  createdAtUtc: string
+  isRead: boolean
+}
+
+export const notificationsApi = {
+  list: (f: { unreadOnly?: boolean; page?: number; pageSize?: number } = {}) =>
+    apiFetch<Paged<NotificationItem>>('/notifications' + qs(f)),
+  unreadCount: () => apiFetch<{ count: number }>('/notifications/unread-count'),
+  markRead: (id: number) => apiFetch<void>(`/notifications/${id}/read`, { method: 'POST' }),
+  markAllRead: () => apiFetch<void>('/notifications/read-all', { method: 'POST' }),
 }
 
 // ---------- Admin: users, roles, audit (Phase 2) ----------
@@ -116,6 +143,7 @@ export interface UserListItem {
 export interface TempPasswordResponse {
   user: UserListItem
   temporaryPassword: string
+  emailed: boolean
 }
 
 export interface RoleInfo {
@@ -165,12 +193,13 @@ function qs(params: Record<string, string | number | boolean | undefined | null>
 export const adminApi = {
   listUsers: (f: { search?: string; role?: string; status?: string; page?: number; pageSize?: number }) =>
     apiFetch<Paged<UserListItem>>('/users' + qs(f)),
-  createUser: (fullName: string, email: string, roles: string[]) =>
-    apiFetch<TempPasswordResponse>('/users', { method: 'POST', body: JSON.stringify({ fullName, email, roles }) }),
+  createUser: (fullName: string, email: string, roles: string[], sendEmail: boolean) =>
+    apiFetch<TempPasswordResponse>('/users', { method: 'POST', body: JSON.stringify({ fullName, email, roles, sendEmail }) }),
   updateUser: (id: string, fullName: string, roles: string[], isActive: boolean) =>
     apiFetch<UserListItem>(`/users/${id}`, { method: 'PUT', body: JSON.stringify({ fullName, roles, isActive }) }),
   unlockUser: (id: string) => apiFetch<UserListItem>(`/users/${id}/unlock`, { method: 'POST' }),
-  resetPassword: (id: string) => apiFetch<TempPasswordResponse>(`/users/${id}/reset-password`, { method: 'POST' }),
+  resetPassword: (id: string, sendEmail: boolean) =>
+    apiFetch<TempPasswordResponse>(`/users/${id}/reset-password${sendEmail ? '?sendEmail=true' : ''}`, { method: 'POST' }),
 
   listRoles: () => apiFetch<{ roles: RoleInfo[]; allPermissions: PermissionInfo[] }>('/roles'),
   setRolePermissions: (id: string, permissions: string[]) =>

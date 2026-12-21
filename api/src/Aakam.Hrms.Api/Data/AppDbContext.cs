@@ -11,6 +11,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<LoginHistory> LoginHistory => Set<LoginHistory>();
     public DbSet<PasswordHistory> PasswordHistory => Set<PasswordHistory>();
+    public DbSet<EmailLog> EmailLogs => Set<EmailLog>();
+    public DbSet<Notification> Notifications => Set<Notification>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -72,6 +74,28 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             e.ToTable("password_history");
             e.HasIndex(p => new { p.UserId, p.CreatedAtUtc });
             e.HasOne<AppUser>().WithMany().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<EmailLog>(e =>
+        {
+            e.ToTable("email_log");
+            e.Property(x => x.ToAddress).HasMaxLength(256);
+            e.Property(x => x.Subject).HasMaxLength(300);
+            e.Property(x => x.Kind).HasMaxLength(50);
+            e.Property(x => x.Status).HasMaxLength(20);
+            e.Property(x => x.Error).HasMaxLength(500);
+            e.HasIndex(x => new { x.TenantId, x.CreatedAtUtc });
+        });
+
+        b.Entity<Notification>(e =>
+        {
+            e.ToTable("notifications");
+            e.Property(x => x.Title).HasMaxLength(200);
+            e.Property(x => x.Body).HasMaxLength(1000);
+            e.Property(x => x.Link).HasMaxLength(300);
+            e.Property(x => x.Kind).HasMaxLength(50);
+            e.HasIndex(x => new { x.UserId, x.ReadAtUtc, x.Id });
+            e.HasOne<AppUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

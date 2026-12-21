@@ -49,7 +49,8 @@ function RolePicker(props: { roles: RoleInfo[]; value: string[]; onChange: (v: s
   )
 }
 
-function TempPasswordNotice({ name, password, onClose }: { name: string; password: string; onClose: () => void }) {
+function TempPasswordNotice(props: { name: string; password: string; emailed: boolean; onClose: () => void }) {
+  const { name, password, emailed, onClose } = props
   const [copied, setCopied] = useState(false)
   return (
     <Modal
@@ -65,6 +66,11 @@ function TempPasswordNotice({ name, password, onClose }: { name: string; passwor
         Give this password to <strong>{name}</strong> privately. It is shown only once; they must choose their own
         password when they first sign in.
       </p>
+      {emailed && (
+        <p className="mt-2 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+          It has also been emailed to them with a sign-in link.
+        </p>
+      )}
       <div className="border-line bg-surface mt-4 flex items-center justify-between gap-3 rounded-lg border px-4 py-3">
         <code className="font-mono text-lg tracking-wide" data-testid="temp-password">
           {password}
@@ -88,13 +94,14 @@ function UserForm(props: {
   user?: UserListItem
   canGrantSuper: boolean
   onClose: () => void
-  onSaved: (u: UserListItem, tempPassword?: string) => void
+  onSaved: (u: UserListItem, tempPassword?: string, emailed?: boolean) => void
 }) {
   const editing = !!props.user
   const [fullName, setFullName] = useState(props.user?.fullName ?? '')
   const [email, setEmail] = useState(props.user?.email ?? '')
   const [roles, setRoles] = useState<string[]>(props.user?.roles ?? ['Employee'])
   const [isActive, setIsActive] = useState(props.user?.isActive ?? true)
+  const [sendEmail, setSendEmail] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -105,8 +112,8 @@ function UserForm(props: {
     try {
       if (editing) props.onSaved(await adminApi.updateUser(props.user!.id, fullName, roles, isActive))
       else {
-        const res = await adminApi.createUser(fullName, email, roles)
-        props.onSaved(res.user, res.temporaryPassword)
+        const res = await adminApi.createUser(fullName, email, roles, sendEmail)
+        props.onSaved(res.user, res.temporaryPassword, res.emailed)
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save.')
@@ -167,9 +174,13 @@ function UserForm(props: {
           </label>
         )}
         {!editing && (
-          <p className="text-muted text-xs">
-            A temporary password is generated and shown once after you create the user.
-          </p>
+          <div className="space-y-1">
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" className="accent-brand-500" checked={sendEmail} onChange={(e) => setSendEmail(e.target.checked)} />
+              Email the sign-in details to this person
+            </label>
+            <p className="text-muted text-xs">A temporary password is generated and shown to you once after you create the user.</p>
+          </div>
         )}
       </form>
     </Modal>
@@ -190,7 +201,9 @@ export function UsersTab() {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [editing, setEditing] = useState<UserListItem | 'new' | null>(null)
-  const [temp, setTemp] = useState<{ name: string; password: string } | null>(null)
+  const [temp, setTemp] = useState<{ name: string; password: string; emailed: boolean } | null>(null)
+  const [resetting, setResetting] = useState<UserListItem | null>(null)
+  const [resetEmail, setResetEmail] = useState(true)
   const [busyId, setBusyId] = useState<string | null>(null)
 
   const load = useCallback(async () => {
@@ -220,14 +233,14 @@ export function UsersTab() {
   }, [])
 
   async function act(u: UserListItem, kind: 'unlock' | 'reset') {
-    if (kind === 'reset' && !confirm(`Reset the password for ${u.fullName}? They will be signed out everywhere.`)) return
     setBusyId(u.id)
     setError(null)
     try {
       if (kind === 'unlock') await adminApi.unlockUser(u.id)
       else {
-        const res = await adminApi.resetPassword(u.id)
-        setTemp({ name: u.fullName, password: res.temporaryPassword })
+        const res = await adminApi.resetPassword(u.id, resetEmail)
+        setResetting(null)
+        setTemp({ name: u.fullName, password: res.temporaryPassword, emailed: res.emailed })
       }
       await load()
     } catch (err) {
@@ -250,7 +263,7 @@ export function UsersTab() {
             <span className="lg:sr-only">Unlock</span>
           </button>
         )}
-        <button className={secondaryButton + ' px-2.5 py-1.5'} onClick={() => act(u, 'reset')} disabled={busyId === u.id} title="Reset password">
+        <button className={secondaryButton + ' px-2.5 py-1.5'} onClick={() => (setResetEmail(true), setResetting(u))} disabled={busyId === u.id} title="Reset password">
           <KeyRound className="size-4" />
           <span className="lg:sr-only">Reset password</span>
         </button>
@@ -396,14 +409,39 @@ export function UsersTab() {
           user={editing === 'new' ? undefined : editing}
           canGrantSuper={canGrantSuper}
           onClose={() => setEditing(null)}
-          onSaved={(u, password) => {
+          onSaved={(u, password, emailed) => {
             setEditing(null)
-            if (password) setTemp({ name: u.fullName, password })
+            if (password) setTemp({ name: u.fullName, password, emailed: emailed ?? false })
             load()
           }}
         />
       )}
-      {temp && <TempPasswordNotice name={temp.name} password={temp.password} onClose={() => setTemp(null)} />}
+      {resetting && (
+        <Modal
+          title="Reset password"
+          onClose={() => setResetting(null)}
+          footer={
+            <>
+              <button className={secondaryButton} onClick={() => setResetting(null)}>
+                Cancel
+              </button>
+              <button className={primaryButton} onClick={() => act(resetting, 'reset')} disabled={busyId === resetting.id}>
+                {busyId === resetting.id && <Loader2 className="size-4 animate-spin" />} Reset password
+              </button>
+            </>
+          }
+        >
+          <p className="text-sm">
+            Reset the password for <strong>{resetting.fullName}</strong>? They are signed out everywhere and must choose a
+            new password at their next sign-in.
+          </p>
+          <label className="mt-4 flex items-center gap-2 text-sm">
+            <input type="checkbox" className="accent-brand-500" checked={resetEmail} onChange={(e) => setResetEmail(e.target.checked)} />
+            Email the new temporary password to {resetting.email}
+          </label>
+        </Modal>
+      )}
+      {temp && <TempPasswordNotice name={temp.name} password={temp.password} emailed={temp.emailed} onClose={() => setTemp(null)} />}
     </div>
   )
 }

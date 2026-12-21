@@ -99,6 +99,12 @@ if ($firstInstall) {
     if (-not $adminName) { $adminName = 'Administrator' }
     $adminPassword = New-Password
 
+    # Address staff use; links in emails (password reset, welcome) start with it
+    $primaryIp = Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
+                 Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' -and $_.PrefixOrigin -ne 'WellKnown' } |
+                 Select-Object -First 1 -ExpandProperty IPAddress
+    if (-not $primaryIp) { $primaryIp = 'localhost' }
+
     $keyBytes = New-Object byte[] 48
     [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($keyBytes)
 
@@ -109,6 +115,9 @@ if ($firstInstall) {
         Seed              = [ordered]@{ AdminEmail = $adminEmail; AdminName = $adminName; AdminPassword = $adminPassword }
         Database          = @{ MigrateAndSeedOnStartup = $true }
         Server            = @{ RequireHttps = $false }
+        App               = @{ PublicUrl = "http://${primaryIp}:$Port" }
+        # Emails are written to the log until Mode is set to "Smtp" with a mail account (see README-OFFICE.txt)
+        Email             = [ordered]@{ Mode = 'Log'; Host = 'smtp.gmail.com'; Port = 587; Username = ''; Password = ''; FromAddress = ''; FromName = 'Aakam HRMS' }
     }
     $config | ConvertTo-Json -Depth 5 | Set-Content -Path $ConfigFile -Encoding UTF8
 

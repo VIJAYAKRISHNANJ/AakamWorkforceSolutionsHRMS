@@ -35,7 +35,7 @@ export interface NavItem {
 export const NAV: NavItem[] = [
   { path: '/', label: 'Dashboard', icon: LayoutDashboard, phase: 1, section: 'Overview', description: 'Role-based dashboard with live tiles.' },
   { path: '/approvals', label: 'My Approvals', icon: CheckSquare, phase: 2, section: 'Overview', description: 'Every request waiting for your decision, across modules.' },
-  { path: '/notifications', label: 'Notifications', icon: Bell, phase: 2, section: 'Overview', description: 'In-app alerts and reminders.' },
+  { path: '/notifications', label: 'Notifications', icon: Bell, phase: 1, section: 'Overview', description: 'In-app alerts and reminders.' },
 
   { path: '/organization', label: 'Organization', icon: Building2, phase: 3, section: 'Organization', description: 'Companies, branches, departments, designations, grades and holidays.' },
   { path: '/employees', label: 'Employees', icon: Users, phase: 4, section: 'Organization', description: 'Employee master, documents, directory and org chart.' },

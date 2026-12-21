@@ -59,6 +59,8 @@ builder.Services
     .AddEntityFrameworkStores<AppDbContext>()
     .AddDefaultTokenProviders()
     .AddPasswordValidator<PasswordHistoryValidator>();
+// Reset links (forgot password) work for 30 minutes and only once: using one changes the security stamp (FR-AUTH-004)
+builder.Services.Configure<DataProtectionTokenProviderOptions>(o => o.TokenLifespan = TimeSpan.FromMinutes(AuthEndpoints.ResetLinkMinutes));
 
 // Sign-in tokens
 var jwt = builder.Configuration.GetSection(JwtOptions.Section).Get<JwtOptions>() ?? new JwtOptions();
@@ -67,6 +69,17 @@ builder.Services.AddSingleton<TokenService>();
 builder.Services.AddScoped<AuditService>();
 builder.Services.AddScoped<PermissionService>();
 builder.Services.AddScoped<CurrentUser>();
+
+// Email (logged in development, sent by SMTP when Email:Mode is "Smtp") and in-app notifications (FR-NTF)
+var emailOptions = builder.Configuration.GetSection(EmailOptions.Section).Get<EmailOptions>() ?? new EmailOptions();
+builder.Services.AddSingleton(emailOptions);
+builder.Services.AddSingleton(builder.Configuration.GetSection(AppOptions.Section).Get<AppOptions>() ?? new AppOptions());
+builder.Services.AddSingleton<EmailChannel>();
+if (emailOptions.IsSmtp) builder.Services.AddSingleton<IEmailTransport, SmtpEmailTransport>();
+else builder.Services.AddSingleton<IEmailTransport, LogEmailTransport>();
+builder.Services.AddHostedService<EmailSenderService>();
+builder.Services.AddScoped<EmailQueue>();
+builder.Services.AddScoped<NotificationService>();
 
 JwtSecurityTokenHandler.DefaultMapInboundClaims = false;
 builder.Services
@@ -167,6 +180,7 @@ v1.MapAuthEndpoints();
 v1.MapUserEndpoints();
 v1.MapRoleEndpoints();
 v1.MapAuditEndpoints();
+v1.MapNotificationEndpoints();
 
 if (servesWeb)
 {

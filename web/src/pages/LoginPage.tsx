@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Eye, EyeOff, Loader2, Lock, LogIn, User } from 'lucide-react'
 import { Brand } from '../components/Brand'
 import { useAuth } from '../auth/AuthContext'
@@ -87,9 +87,14 @@ export function LoginPage() {
             </div>
 
             <div>
-              <label htmlFor="password" className="mb-2 block text-sm font-medium">
-                Password
-              </label>
+              <div className="mb-2 flex items-center justify-between">
+                <label htmlFor="password" className="block text-sm font-medium">
+                  Password
+                </label>
+                <Link to="/forgot-password" className="text-brand-600 text-sm font-medium hover:underline">
+                  Forgot password?
+                </Link>
+              </div>
               <div className="relative">
                 <Lock className="text-muted pointer-events-none absolute top-1/2 left-4 size-5 -translate-y-1/2" />
                 <input

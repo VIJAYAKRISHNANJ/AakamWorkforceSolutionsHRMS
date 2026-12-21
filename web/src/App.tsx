@@ -4,10 +4,12 @@ import { AuthProvider, useAuth } from './auth/AuthContext'
 import { AppShell } from './layout/AppShell'
 import { NAV } from './layout/nav'
 import { ChangePasswordPage } from './pages/ChangePasswordPage'
+import { ForgotPasswordPage, ResetPasswordPage } from './pages/ForgotPasswordPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { LoginPage } from './pages/LoginPage'
 import { ModulePlaceholder } from './pages/ModulePlaceholder'
 import { AdminPage } from './pages/admin/AdminPage'
+import { NotificationsPage } from './pages/NotificationsPage'
 
 function RequireAuth({ children, allowPasswordChange = false }: { children: ReactNode; allowPasswordChange?: boolean }) {
   const { user } = useAuth()
@@ -24,6 +26,8 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route
             path="/change-password"
             element={
@@ -41,7 +45,8 @@ export default function App() {
           >
             <Route index element={<DashboardPage />} />
             <Route path="admin/*" element={<AdminPage />} />
-            {NAV.filter((n) => n.path !== '/' && n.path !== '/admin').map((n) => (
+            <Route path="notifications" element={<NotificationsPage />} />
+            {NAV.filter((n) => !['/', '/admin', '/notifications'].includes(n.path)).map((n) => (
               <Route key={n.path} path={n.path.slice(1) + '/*'} element={<ModulePlaceholder item={n} />} />
             ))}
           </Route>

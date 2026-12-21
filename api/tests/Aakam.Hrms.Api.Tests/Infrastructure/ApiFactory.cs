@@ -1,7 +1,10 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using Aakam.Hrms.Api.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
 namespace Aakam.Hrms.Api.Tests.Infrastructure;
@@ -31,7 +34,14 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     // Not public: xUnit needs a single public constructor on a shared fixture. Used by the rate-limit test.
     internal ApiFactory(int loginPerMinute) => _loginPerMinute = loginPerMinute;
 
-    protected override void ConfigureWebHost(IWebHostBuilder builder) => builder.UseEnvironment("Testing");
+    /// <summary>Every email the app sends during the tests, instead of a real mail server.</summary>
+    public CapturingEmailTransport Emails { get; } = new();
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Testing");
+        builder.ConfigureTestServices(services => services.AddSingleton<IEmailTransport>(Emails));
+    }
 
     public async Task InitializeAsync()
     {
@@ -61,6 +71,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         SetEnv("Seed__AdminPassword", SeedPassword);
         SetEnv("Database__MigrateAndSeedOnStartup", "true");
         SetEnv("RateLimit__LoginPerMinute", _loginPerMinute.ToString());
+        SetEnv("App__PublicUrl", "http://hrms.test");
 
         _ = Server; // start now, while the variables above are in place
         RestoreEnv();

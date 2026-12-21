@@ -31,6 +31,22 @@ HOW STAFF OPEN IT
     tick "Open as window"). It then opens like a normal program.
   - Phone: connect to the office Wi-Fi, open the address, then browser menu > Add to Home screen.
 
+TURN ON EMAIL (password reset links, welcome emails, security notices)
+  Until this is done, emails are only written to the log and staff cannot reset forgotten
+  passwords themselves (an administrator can still reset them in Users & Roles).
+  1. Use a company Gmail account. In its Google Account: Security > 2-Step Verification (turn on),
+     then Security > App passwords > create one named "Aakam HRMS". Copy the 16-letter password.
+  2. On the server PC, open C:\AakamHRMS\app\appsettings.Local.json in Notepad (as administrator)
+     and fill in the "Email" part:
+        "Mode": "Smtp",
+        "Username": "the Gmail address",
+        "Password": "the 16-letter app password",
+        "FromAddress": "the same Gmail address"
+  3. Restart the service: open Command Prompt as administrator and run
+        net stop AakamHRMS && net start AakamHRMS
+  4. Test: on the sign-in page click "Forgot password?" and enter your own email.
+  If staff use a different address than the one setup printed, also change "App" > "PublicUrl".
+
 GOOD TO KNOW
   - It runs as the Windows service "Aakam HRMS" and starts by itself when the PC boots.
   - Errors are logged in Event Viewer > Windows Logs > Application, source "AakamHRMS".

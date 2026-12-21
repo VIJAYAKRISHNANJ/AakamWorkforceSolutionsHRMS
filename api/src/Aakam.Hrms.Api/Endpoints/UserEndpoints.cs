@@ -9,9 +9,9 @@ namespace Aakam.Hrms.Api.Endpoints;
 
 public record UserListItem(Guid Id, string FullName, string Email, IReadOnlyList<string> Roles, bool IsActive,
     bool IsLockedOut, bool MustChangePassword, DateTime? LastLoginAtUtc, DateTime CreatedAtUtc);
-public record CreateUserRequest(string FullName, string Email, List<string> Roles);
+public record CreateUserRequest(string FullName, string Email, List<string> Roles, bool SendEmail = false);
 public record UpdateUserRequest(string FullName, List<string> Roles, bool IsActive);
-public record TempPasswordResponse(UserListItem User, string TemporaryPassword);
+public record TempPasswordResponse(UserListItem User, string TemporaryPassword, bool Emailed = false);
 
 /// <summary>User management (FR-RBAC, FR-AUTH-007 unlock, admin password reset). Scoped to the caller's tenant.</summary>
 public static class UserEndpoints
@@ -63,7 +63,7 @@ public static class UserEndpoints
     }
 
     private static async Task<IResult> Create(CreateUserRequest req, AppDbContext db, CurrentUser me,
-        UserManager<AppUser> users, AuditService audit)
+        UserManager<AppUser> users, AuditService audit, NotificationService notify, EmailQueue emails, AppOptions app)
     {
         var name = (req.FullName ?? "").Trim();
         var email = (req.Email ?? "").Trim();
@@ -85,9 +85,13 @@ public static class UserEndpoints
         if (req.Roles.Count > 0) await users.AddToRolesAsync(user, req.Roles.Distinct());
 
         audit.Record("user.create", null, "user", user.Id.ToString(),
-            new { name, email, roles = req.Roles }, me.TenantId);
+            new { name, email, roles = req.Roles, emailed = req.SendEmail }, me.TenantId);
+        notify.Notify(me.TenantId, user.Id, "account", "Welcome to Aakam HRMS",
+            "Your account is ready. Use the menu to find your way around.", "/");
         await db.SaveChangesAsync();
-        return Results.Ok(new TempPasswordResponse(ToItem(user, await RolesOf(db, [user.Id])), temp));
+        if (req.SendEmail)
+            await emails.EnqueueAsync(user.Email!, EmailTemplates.Welcome(name, user.Email!, temp, SignInUrl(app)), "welcome", me.TenantId);
+        return Results.Ok(new TempPasswordResponse(ToItem(user, await RolesOf(db, [user.Id])), temp, req.SendEmail));
     }
 
     private static async Task<IResult> Update(Guid id, UpdateUserRequest req, AppDbContext db, CurrentUser me,
@@ -147,8 +151,8 @@ public static class UserEndpoints
         return Results.Ok(ToItem(user, await RolesOf(db, [user.Id])));
     }
 
-    private static async Task<IResult> ResetPassword(Guid id, AppDbContext db, CurrentUser me,
-        UserManager<AppUser> users, AuditService audit)
+    private static async Task<IResult> ResetPassword(Guid id, bool? sendEmail, AppDbContext db, CurrentUser me,
+        UserManager<AppUser> users, AuditService audit, EmailQueue emails, AppOptions app)
     {
         var user = await Find(db, me, id);
         if (user is null) return NotFound();
@@ -166,10 +170,12 @@ public static class UserEndpoints
         user.PasswordChangedAtUtc = DateTime.UtcNow;
         await users.SetLockoutEndDateAsync(user, null);
         await users.ResetAccessFailedCountAsync(user);
-        audit.Record("user.reset_password", null, "user", user.Id.ToString(), tenantId: me.TenantId);
+        audit.Record("user.reset_password", null, "user", user.Id.ToString(), new { emailed = sendEmail == true }, me.TenantId);
         await users.UpdateAsync(user);
         await db.SaveChangesAsync();
-        return Results.Ok(new TempPasswordResponse(ToItem(user, await RolesOf(db, [user.Id])), temp));
+        if (sendEmail == true)
+            await emails.EnqueueAsync(user.Email!, EmailTemplates.PasswordResetByAdmin(user.FullName, temp, SignInUrl(app)), "password_reset_by_admin", me.TenantId);
+        return Results.Ok(new TempPasswordResponse(ToItem(user, await RolesOf(db, [user.Id])), temp, sendEmail == true));
     }
 
     // --- helpers ---
@@ -215,6 +221,8 @@ public static class UserEndpoints
         while (chars.Count < 14) chars.Add(all[RandomNumberGenerator.GetInt32(all.Length)]);
         return new string(chars.OrderBy(_ => RandomNumberGenerator.GetInt32(1000)).ToArray());
     }
+
+    private static string SignInUrl(AppOptions app) => app.PublicUrl.TrimEnd('/') + "/login";
 
     private static IResult Bad(string detail) => Results.Problem(statusCode: 400, title: "Check the details", detail: detail);
     private static IResult NotFound() => Results.Problem(statusCode: 404, title: "Not found", detail: "That user does not exist.");

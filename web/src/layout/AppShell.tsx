@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { Bell, KeyRound, LogOut, Menu, Search, X } from 'lucide-react'
+import { KeyRound, LogOut, Menu, Search, X } from 'lucide-react'
+import { NotificationBell } from './NotificationBell'
 import { Brand } from '../components/Brand'
 import { useAuth } from '../auth/AuthContext'
 import { MOBILE_TABS, NAV, visibleNav, type NavItem } from './nav'
@@ -98,9 +99,7 @@ export function AppShell() {
           </div>
 
           <div className="ml-auto flex items-center gap-2">
-            <NavLink to="/notifications" aria-label="Notifications" className="text-muted hover:text-ink rounded-lg p-2">
-              <Bell className="size-5" />
-            </NavLink>
+            <NotificationBell />
             <div className="hidden text-right leading-tight sm:block">
               <div className="text-sm font-semibold">{user?.name}</div>
               <div className="text-muted text-xs">{user?.tenantName}</div>
