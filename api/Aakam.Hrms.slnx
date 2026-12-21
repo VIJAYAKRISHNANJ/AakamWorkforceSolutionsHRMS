@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Aakam.Hrms.Api/Aakam.Hrms.Api.csproj" />
+  </Folder>
+</Solution>

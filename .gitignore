@@ -1,0 +1,24 @@
+# Node / web
+node_modules/
+dist/
+dev-dist/
+*.local
+
+# .NET
+bin/
+obj/
+*.user
+.vs/
+
+# Tauri / Rust
+desktop/src-tauri/target/
+
+# Secrets and editor files
+.env
+.env.production
+appsettings.*.local.json
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db

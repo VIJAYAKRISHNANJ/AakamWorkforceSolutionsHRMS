@@ -1,0 +1,62 @@
+import {
+  BarChart3,
+  Bell,
+  Briefcase,
+  Building2,
+  CalendarCheck,
+  CalendarDays,
+  CheckSquare,
+  ClipboardList,
+  GraduationCap,
+  LayoutDashboard,
+  LogOut,
+  MapPin,
+  Shield,
+  Target,
+  UserPlus,
+  Users,
+  Wallet,
+  Handshake,
+  type LucideIcon,
+} from 'lucide-react'
+
+export interface NavItem {
+  path: string
+  label: string
+  icon: LucideIcon
+  /** Build phase that delivers this module (see the 15-phase plan) */
+  phase: number
+  section: 'Overview' | 'Organization' | 'Recruitment' | 'Workforce' | 'Payroll' | 'Growth' | 'System'
+  description: string
+}
+
+export const NAV: NavItem[] = [
+  { path: '/', label: 'Dashboard', icon: LayoutDashboard, phase: 1, section: 'Overview', description: 'Role-based dashboard with live tiles.' },
+  { path: '/approvals', label: 'My Approvals', icon: CheckSquare, phase: 2, section: 'Overview', description: 'Every request waiting for your decision, across modules.' },
+  { path: '/notifications', label: 'Notifications', icon: Bell, phase: 2, section: 'Overview', description: 'In-app alerts and reminders.' },
+
+  { path: '/organization', label: 'Organization', icon: Building2, phase: 3, section: 'Organization', description: 'Companies, branches, departments, designations, grades and holidays.' },
+  { path: '/employees', label: 'Employees', icon: Users, phase: 4, section: 'Organization', description: 'Employee master, documents, directory and org chart.' },
+
+  { path: '/clients', label: 'Clients', icon: Handshake, phase: 5, section: 'Recruitment', description: 'Clients, contacts, contracts and client dashboard.' },
+  { path: '/requisitions', label: 'Requisitions', icon: ClipboardList, phase: 5, section: 'Recruitment', description: 'Job requisitions, vacancies and recruiter assignment.' },
+  { path: '/candidates', label: 'Candidates', icon: Briefcase, phase: 6, section: 'Recruitment', description: 'Candidate database, pipeline board and search.' },
+  { path: '/interviews', label: 'Interviews & Offers', icon: CalendarDays, phase: 7, section: 'Recruitment', description: 'Scheduling, scorecards, offer letters and careers page.' },
+  { path: '/onboarding', label: 'Onboarding', icon: UserPlus, phase: 8, section: 'Recruitment', description: 'Pre-joining, document verification and joining checklists.' },
+
+  { path: '/attendance', label: 'Attendance', icon: CalendarCheck, phase: 9, section: 'Workforce', description: 'Shifts, check-in with GPS, regularisation and muster roll.' },
+  { path: '/leave', label: 'Leave', icon: CalendarDays, phase: 10, section: 'Workforce', description: 'Leave policies, balances, requests and holiday calendars.' },
+  { path: '/deployments', label: 'Deployments', icon: MapPin, phase: 12, section: 'Workforce', description: 'Client deployments, timesheets, billing and margins.' },
+
+  { path: '/payroll', label: 'Payroll', icon: Wallet, phase: 11, section: 'Payroll', description: 'Salary structures, payroll runs, statutory files and payslips.' },
+  { path: '/exit', label: 'Exit & F&F', icon: LogOut, phase: 13, section: 'Payroll', description: 'Resignations, clearances and full & final settlement.' },
+
+  { path: '/performance', label: 'Performance', icon: Target, phase: 14, section: 'Growth', description: 'Goals, KPIs, reviews and ratings.' },
+  { path: '/training', label: 'Training', icon: GraduationCap, phase: 14, section: 'Growth', description: 'Courses, sessions, assessments and certificates.' },
+  { path: '/reports', label: 'Reports', icon: BarChart3, phase: 13, section: 'Growth', description: 'HR, recruitment, attendance, payroll and staffing reports.' },
+
+  { path: '/admin', label: 'Users & Roles', icon: Shield, phase: 2, section: 'System', description: 'Users, roles, permissions and audit log.' },
+]
+
+/** Bottom tab bar on phones: the five most-used destinations */
+export const MOBILE_TABS = ['/', '/attendance', '/leave', '/approvals'] as const

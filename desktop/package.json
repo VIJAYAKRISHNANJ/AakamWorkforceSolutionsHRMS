@@ -1,0 +1,17 @@
+{
+  "name": "aakam-hrms-desktop",
+  "version": "1.0.0",
+  "description": "Aakam HRMS desktop app (Tauri)",
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "tauri": "tauri"
+  },
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1"
+  },
+  "private": true
+}
