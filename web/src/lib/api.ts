@@ -436,3 +436,154 @@ export const employeesApi = {
     return apiFetch<ImportResult>(`/employees/import?dryRun=${dryRun}`, { method: 'POST', body: form })
   },
 }
+
+// ---------- Attendance (MVP Step 4) ----------
+
+export type DayStatus =
+  | 'Present'
+  | 'HalfDay'
+  | 'Absent'
+  | 'MissedPunch'
+  | 'InProgress'
+  | 'NotCheckedIn'
+  | 'Holiday'
+  | 'WeeklyOff'
+  | 'Upcoming'
+  | 'NotEmployed'
+
+export interface DayResult {
+  date: string
+  status: DayStatus
+  code: string
+  late: boolean
+  workedMinutes: number
+  /** HH:mm:ss office time */
+  checkIn: string | null
+  checkOut: string | null
+  isCorrected: boolean
+  holidayName: string | null
+}
+
+export interface MonthSummary {
+  present: number
+  halfDays: number
+  absent: number
+  missedPunches: number
+  late: number
+  holidays: number
+  weeklyOffs: number
+  payableDays: number
+  workedMinutes: number
+}
+
+export interface AttendanceSettings {
+  shiftStart: string
+  shiftEnd: string
+  graceMinutes: number
+  fullDayMinutes: number
+  halfDayMinutes: number
+  weeklyOffDays: string[]
+  offSaturdays: number[]
+  timeZoneId: string
+}
+
+export interface AttendanceToday {
+  date: string
+  serverTimeUtc: string
+  employeeId: string
+  employeeName: string
+  day: DayResult
+  locationAtCheckIn: boolean
+  locationAtCheckOut: boolean
+  settings: AttendanceSettings
+}
+
+export interface AttendanceMonth {
+  year: number
+  month: number
+  locked: boolean
+  days: DayResult[]
+  summary: MonthSummary
+}
+
+export interface TeamMemberToday {
+  employeeId: string
+  employeeCode: string
+  name: string
+  department: string | null
+  day: DayResult
+}
+
+export interface Correction {
+  id: string
+  employeeId: string
+  employeeCode: string
+  employeeName: string
+  date: string
+  checkIn: string | null
+  checkOut: string | null
+  currentCheckIn: string | null
+  currentCheckOut: string | null
+  reason: string
+  status: 'Pending' | 'Approved' | 'Rejected' | 'Cancelled'
+  requestedAtUtc: string
+  decidedByName: string | null
+  decidedAtUtc: string | null
+  decisionNote: string | null
+}
+
+export interface Register {
+  year: number
+  month: number
+  locked: boolean
+  days: { date: string; weekday: string; holidayName: string | null; weeklyOff: boolean }[]
+  rows: {
+    employeeId: string
+    employeeCode: string
+    name: string
+    department: string | null
+    days: { code: string; late: boolean }[]
+    summary: MonthSummary
+  }[]
+}
+
+export interface MonthLock {
+  year: number
+  month: number
+  lockedAtUtc: string
+  lockedByName: string | null
+}
+
+export interface Location {
+  latitude: number
+  longitude: number
+  accuracyMeters: number
+}
+
+export const attendanceApi = {
+  settings: () => apiFetch<AttendanceSettings>('/attendance/settings'),
+  saveSettings: (s: AttendanceSettings) => apiFetch<AttendanceSettings>('/attendance/settings', { method: 'PUT', body: JSON.stringify(s) }),
+
+  today: () => apiFetch<AttendanceToday>('/attendance/today'),
+  checkIn: (loc: Location | null) => apiFetch<AttendanceToday>('/attendance/check-in', { method: 'POST', body: JSON.stringify(loc ?? {}) }),
+  checkOut: (loc: Location | null) => apiFetch<AttendanceToday>('/attendance/check-out', { method: 'POST', body: JSON.stringify(loc ?? {}) }),
+  myMonth: (year: number, month: number) => apiFetch<AttendanceMonth>('/attendance/my' + qs({ year, month })),
+  team: () => apiFetch<TeamMemberToday[]>('/attendance/team'),
+
+  requestCorrection: (c: { date: string; checkIn: string | null; checkOut: string | null; reason: string }) =>
+    apiFetch<Correction>('/attendance/corrections', { method: 'POST', body: JSON.stringify(c) }),
+  myCorrections: () => apiFetch<Correction[]>('/attendance/corrections/mine'),
+  pendingCorrections: () => apiFetch<Correction[]>('/attendance/corrections/pending'),
+  decide: (id: string, approve: boolean, note: string) =>
+    apiFetch<Correction>(`/attendance/corrections/${id}/decide`, { method: 'POST', body: JSON.stringify({ approve, note }) }),
+  cancelCorrection: (id: string) => apiFetch<void>(`/attendance/corrections/${id}`, { method: 'DELETE' }),
+
+  editRecord: (r: { employeeId: string; date: string; checkIn: string | null; checkOut: string | null }) =>
+    apiFetch<void>('/attendance/records', { method: 'PUT', body: JSON.stringify(r) }),
+  register: (year: number, month: number) => apiFetch<Register>('/attendance/register' + qs({ year, month })),
+  exportRegister: (year: number, month: number) => apiBlob('/attendance/register/export' + qs({ year, month })),
+
+  locks: () => apiFetch<MonthLock[]>('/attendance/locks'),
+  lock: (year: number, month: number) => apiFetch<void>('/attendance/locks', { method: 'POST', body: JSON.stringify({ year, month }) }),
+  unlock: (year: number, month: number) => apiFetch<void>(`/attendance/locks/${year}/${month}`, { method: 'DELETE' }),
+}

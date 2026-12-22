@@ -17,6 +17,8 @@ public static class Permissions
     public const string CompanyManage = "company.manage";
     public const string EmployeesRead = "employees.read";
     public const string EmployeesManage = "employees.manage";
+    public const string AttendanceRead = "attendance.read";
+    public const string AttendanceManage = "attendance.manage";
 
     public static readonly (string Key, string Module, string Label)[] All =
     [
@@ -29,6 +31,8 @@ public static class Permissions
         (CompanyManage, "Company setup", "Edit company details, departments, designations and holidays"),
         (EmployeesRead, "Employees", "View full employee records, including bank and statutory numbers and documents"),
         (EmployeesManage, "Employees", "Add, edit and import employees, manage their documents and sign-in accounts"),
+        (AttendanceRead, "Attendance", "View everyone's attendance register and export it"),
+        (AttendanceManage, "Attendance", "Set shift rules, approve any correction, edit punches and lock months"),
     ];
 
     public static bool IsKnown(string key) => All.Any(p => p.Key == key);
@@ -37,10 +41,10 @@ public static class Permissions
     public static readonly Dictionary<string, string[]> Defaults = new()
     {
         [Roles.SuperAdmin] = All.Select(p => p.Key).ToArray(),
-        [Roles.CompanyAdmin] = [UsersRead, UsersManage, RolesRead, AuditRead, CompanyRead, CompanyManage, EmployeesRead, EmployeesManage],
-        [Roles.HRAdmin] = [UsersRead, CompanyRead, CompanyManage, EmployeesRead, EmployeesManage],
+        [Roles.CompanyAdmin] = [UsersRead, UsersManage, RolesRead, AuditRead, CompanyRead, CompanyManage, EmployeesRead, EmployeesManage, AttendanceRead, AttendanceManage],
+        [Roles.HRAdmin] = [UsersRead, CompanyRead, CompanyManage, EmployeesRead, EmployeesManage, AttendanceRead, AttendanceManage],
         [Roles.Recruiter] = [],
-        [Roles.PayrollAdmin] = [CompanyRead, EmployeesRead],
+        [Roles.PayrollAdmin] = [CompanyRead, EmployeesRead, AttendanceRead],
         [Roles.Manager] = [],
         [Roles.Employee] = [],
         [Roles.ClientUser] = [],

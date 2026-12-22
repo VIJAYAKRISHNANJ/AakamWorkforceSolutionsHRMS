@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext'
 import { visibleNav } from '../layout/nav'
+import { TodayCard } from './attendance/TodayCard'
 
 export function DashboardPage() {
   const { user } = useAuth()
@@ -17,6 +18,10 @@ export function DashboardPage() {
           You are signed in to {user?.tenantName}. Each module below unlocks in the build phase shown on its card.
         </p>
       </section>
+
+      <div className="mt-6">
+        <TodayCard compact />
+      </div>
 
       <h3 className="mt-8 mb-4 text-lg font-semibold">Modules</h3>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

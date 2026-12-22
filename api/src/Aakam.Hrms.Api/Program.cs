@@ -7,6 +7,7 @@ using Aakam.Hrms.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting.WindowsServices;
 using Microsoft.IdentityModel.Tokens;
 
@@ -80,6 +81,7 @@ else builder.Services.AddSingleton<IEmailTransport, LogEmailTransport>();
 builder.Services.AddHostedService<EmailSenderService>();
 builder.Services.AddScoped<EmailQueue>();
 builder.Services.AddScoped<NotificationService>();
+builder.Services.TryAddSingleton(TimeProvider.System);
 
 JwtSecurityTokenHandler.DefaultMapInboundClaims = false;
 builder.Services
@@ -185,6 +187,7 @@ v1.MapOrganizationEndpoints();
 v1.MapEmployeeImportEndpoints();
 v1.MapEmployeeDocumentEndpoints();
 v1.MapEmployeeEndpoints();
+v1.MapAttendanceEndpoints();
 
 if (servesWeb)
 {

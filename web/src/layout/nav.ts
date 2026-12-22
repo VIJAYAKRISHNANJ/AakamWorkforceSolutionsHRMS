@@ -35,7 +35,7 @@ export interface NavItem {
 
 export const NAV: NavItem[] = [
   { path: '/', label: 'Dashboard', icon: LayoutDashboard, phase: 1, section: 'Overview', description: 'Role-based dashboard with live tiles.' },
-  { path: '/approvals', label: 'My Approvals', icon: CheckSquare, phase: 2, section: 'Overview', description: 'Every request waiting for your decision, across modules.' },
+  { path: '/approvals', label: 'My Approvals', icon: CheckSquare, phase: 2, section: 'Overview', description: 'Attendance corrections (and later leave requests) waiting for your decision.' },
   { path: '/notifications', label: 'Notifications', icon: Bell, phase: 1, section: 'Overview', description: 'In-app alerts and reminders.' },
   { path: '/profile', label: 'My profile', icon: UserRound, phase: 4, section: 'Overview', description: 'Your own employee record and documents.' },
 
@@ -48,7 +48,7 @@ export const NAV: NavItem[] = [
   { path: '/interviews', label: 'Interviews & Offers', icon: CalendarDays, phase: 7, section: 'Recruitment', description: 'Scheduling, scorecards, offer letters and careers page.' },
   { path: '/onboarding', label: 'Onboarding', icon: UserPlus, phase: 8, section: 'Recruitment', description: 'Pre-joining, document verification and joining checklists.' },
 
-  { path: '/attendance', label: 'Attendance', icon: CalendarCheck, phase: 9, section: 'Workforce', description: 'Shifts, check-in with GPS, regularisation and muster roll.' },
+  { path: '/attendance', label: 'Attendance', icon: CalendarCheck, phase: 9, section: 'Workforce', description: 'Check in and out, your month, team today, corrections and the monthly register.' },
   { path: '/leave', label: 'Leave', icon: CalendarDays, phase: 10, section: 'Workforce', description: 'Leave policies, balances, requests and holiday calendars.' },
   { path: '/deployments', label: 'Deployments', icon: MapPin, phase: 12, section: 'Workforce', description: 'Client deployments, timesheets, billing and margins.' },
 

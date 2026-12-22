@@ -21,6 +21,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Employee> Employees => Set<Employee>();
     public DbSet<EmployeeDocument> EmployeeDocuments => Set<EmployeeDocument>();
     public DbSet<EmployeeDocumentContent> EmployeeDocumentContents => Set<EmployeeDocumentContent>();
+    public DbSet<AttendanceSettings> AttendanceSettings => Set<AttendanceSettings>();
+    public DbSet<AttendanceRecord> AttendanceRecords => Set<AttendanceRecord>();
+    public DbSet<AttendanceCorrection> AttendanceCorrections => Set<AttendanceCorrection>();
+    public DbSet<AttendanceMonthLock> AttendanceMonthLocks => Set<AttendanceMonthLock>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -217,6 +221,41 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             e.ToTable("employee_document_contents");
             e.HasKey(x => x.DocumentId);
             e.HasOne<EmployeeDocument>().WithOne().HasForeignKey<EmployeeDocumentContent>(x => x.DocumentId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<AttendanceSettings>(e =>
+        {
+            e.ToTable("attendance_settings");
+            e.HasKey(x => x.TenantId);
+            e.Property(x => x.WeeklyOffDays).HasMaxLength(100);
+            e.Property(x => x.OffSaturdays).HasMaxLength(20);
+            e.Property(x => x.TimeZoneId).HasMaxLength(64);
+            e.HasOne<Tenant>().WithOne().HasForeignKey<AttendanceSettings>(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<AttendanceRecord>(e =>
+        {
+            e.ToTable("attendance_records");
+            e.HasIndex(x => new { x.EmployeeId, x.Date }).IsUnique();
+            e.HasIndex(x => new { x.TenantId, x.Date });
+            e.HasOne<Employee>().WithMany().HasForeignKey(x => x.EmployeeId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<AttendanceCorrection>(e =>
+        {
+            e.ToTable("attendance_corrections");
+            e.Property(x => x.Reason).HasMaxLength(500);
+            e.Property(x => x.Status).HasMaxLength(20);
+            e.Property(x => x.DecisionNote).HasMaxLength(500);
+            e.HasIndex(x => new { x.TenantId, x.Status });
+            e.HasIndex(x => new { x.EmployeeId, x.Date });
+            e.HasOne<Employee>().WithMany().HasForeignKey(x => x.EmployeeId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<AttendanceMonthLock>(e =>
+        {
+            e.ToTable("attendance_month_locks");
+            e.HasKey(x => new { x.TenantId, x.Year, x.Month });
         });
     }
 }

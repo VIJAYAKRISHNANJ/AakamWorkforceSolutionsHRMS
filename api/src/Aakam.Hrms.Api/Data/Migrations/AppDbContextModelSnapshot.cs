@@ -181,6 +181,243 @@ namespace Aakam.Hrms.Api.Data.Migrations
                     b.ToTable("users", (string)null);
                 });
 
+            modelBuilder.Entity("Aakam.Hrms.Api.Domain.AttendanceCorrection", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<TimeOnly?>("CheckIn")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("check_in");
+
+                    b.Property<TimeOnly?>("CheckOut")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("check_out");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("date");
+
+                    b.Property<DateTime?>("DecidedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decided_at_utc");
+
+                    b.Property<Guid?>("DecidedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("decided_by");
+
+                    b.Property<string>("DecisionNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("decision_note");
+
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("employee_id");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.Property<DateTime>("RequestedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("requested_at_utc");
+
+                    b.Property<Guid>("RequestedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("requested_by");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_attendance_corrections");
+
+                    b.HasIndex("EmployeeId", "Date")
+                        .HasDatabaseName("ix_attendance_corrections_employee_id_date");
+
+                    b.HasIndex("TenantId", "Status")
+                        .HasDatabaseName("ix_attendance_corrections_tenant_id_status");
+
+                    b.ToTable("attendance_corrections", (string)null);
+                });
+
+            modelBuilder.Entity("Aakam.Hrms.Api.Domain.AttendanceMonthLock", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("integer")
+                        .HasColumnName("year");
+
+                    b.Property<int>("Month")
+                        .HasColumnType("integer")
+                        .HasColumnName("month");
+
+                    b.Property<DateTime>("LockedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("locked_at_utc");
+
+                    b.Property<Guid>("LockedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("locked_by");
+
+                    b.HasKey("TenantId", "Year", "Month")
+                        .HasName("pk_attendance_month_locks");
+
+                    b.ToTable("attendance_month_locks", (string)null);
+                });
+
+            modelBuilder.Entity("Aakam.Hrms.Api.Domain.AttendanceRecord", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<double?>("CheckInAccuracyMeters")
+                        .HasColumnType("double precision")
+                        .HasColumnName("check_in_accuracy_meters");
+
+                    b.Property<double?>("CheckInLatitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("check_in_latitude");
+
+                    b.Property<double?>("CheckInLongitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("check_in_longitude");
+
+                    b.Property<DateTime>("CheckInUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("check_in_utc");
+
+                    b.Property<double?>("CheckOutAccuracyMeters")
+                        .HasColumnType("double precision")
+                        .HasColumnName("check_out_accuracy_meters");
+
+                    b.Property<double?>("CheckOutLatitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("check_out_latitude");
+
+                    b.Property<double?>("CheckOutLongitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("check_out_longitude");
+
+                    b.Property<DateTime?>("CheckOutUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("check_out_utc");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date")
+                        .HasColumnName("date");
+
+                    b.Property<Guid>("EmployeeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("employee_id");
+
+                    b.Property<bool>("IsCorrected")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_corrected");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Id")
+                        .HasName("pk_attendance_records");
+
+                    b.HasIndex("EmployeeId", "Date")
+                        .IsUnique()
+                        .HasDatabaseName("ix_attendance_records_employee_id_date");
+
+                    b.HasIndex("TenantId", "Date")
+                        .HasDatabaseName("ix_attendance_records_tenant_id_date");
+
+                    b.ToTable("attendance_records", (string)null);
+                });
+
+            modelBuilder.Entity("Aakam.Hrms.Api.Domain.AttendanceSettings", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.Property<int>("FullDayMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("full_day_minutes");
+
+                    b.Property<int>("GraceMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("grace_minutes");
+
+                    b.Property<int>("HalfDayMinutes")
+                        .HasColumnType("integer")
+                        .HasColumnName("half_day_minutes");
+
+                    b.Property<string>("OffSaturdays")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("off_saturdays");
+
+                    b.Property<TimeOnly>("ShiftEnd")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("shift_end");
+
+                    b.Property<TimeOnly>("ShiftStart")
+                        .HasColumnType("time without time zone")
+                        .HasColumnName("shift_start");
+
+                    b.Property<string>("TimeZoneId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("time_zone_id");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.Property<string>("WeeklyOffDays")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("weekly_off_days");
+
+                    b.HasKey("TenantId")
+                        .HasName("pk_attendance_settings");
+
+                    b.ToTable("attendance_settings", (string)null);
+                });
+
             modelBuilder.Entity("Aakam.Hrms.Api.Domain.AuditLog", b =>
                 {
                     b.Property<long>("Id")
@@ -1243,6 +1480,36 @@ namespace Aakam.Hrms.Api.Data.Migrations
                         .HasConstraintName("fk_users_tenants_tenant_id");
 
                     b.Navigation("Tenant");
+                });
+
+            modelBuilder.Entity("Aakam.Hrms.Api.Domain.AttendanceCorrection", b =>
+                {
+                    b.HasOne("Aakam.Hrms.Api.Domain.Employee", null)
+                        .WithMany()
+                        .HasForeignKey("EmployeeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_attendance_corrections_employees_employee_id");
+                });
+
+            modelBuilder.Entity("Aakam.Hrms.Api.Domain.AttendanceRecord", b =>
+                {
+                    b.HasOne("Aakam.Hrms.Api.Domain.Employee", null)
+                        .WithMany()
+                        .HasForeignKey("EmployeeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_attendance_records_employees_employee_id");
+                });
+
+            modelBuilder.Entity("Aakam.Hrms.Api.Domain.AttendanceSettings", b =>
+                {
+                    b.HasOne("Aakam.Hrms.Api.Domain.Tenant", null)
+                        .WithOne()
+                        .HasForeignKey("Aakam.Hrms.Api.Domain.AttendanceSettings", "TenantId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_attendance_settings_tenants_tenant_id");
                 });
 
             modelBuilder.Entity("Aakam.Hrms.Api.Domain.CompanyProfile", b =>
