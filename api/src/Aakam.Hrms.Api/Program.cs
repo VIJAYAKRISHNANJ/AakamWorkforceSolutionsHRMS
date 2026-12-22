@@ -188,6 +188,7 @@ v1.MapEmployeeImportEndpoints();
 v1.MapEmployeeDocumentEndpoints();
 v1.MapEmployeeEndpoints();
 v1.MapAttendanceEndpoints();
+v1.MapLeaveEndpoints();
 
 if (servesWeb)
 {

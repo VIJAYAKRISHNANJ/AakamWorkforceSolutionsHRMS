@@ -28,6 +28,17 @@ public static class Seeder
             logger.LogInformation("Seeded tenant {Tenant}", tenant.Name);
         }
 
+        // Standard leave types for a company that has none yet (HR can rename, change quotas or switch them off)
+        if (!await db.LeaveTypes.AnyAsync(t => t.TenantId == tenant.Id))
+        {
+            db.LeaveTypes.AddRange(LeaveType.Defaults.Select(d => new LeaveType
+            {
+                TenantId = tenant.Id, Code = d.Code, Name = d.Name, AnnualQuota = d.Quota, IsPaid = d.Paid, AllowHalfDay = d.HalfDay,
+            }));
+            await db.SaveChangesAsync();
+            logger.LogInformation("Seeded {Count} leave types", LeaveType.Defaults.Length);
+        }
+
         // Permissions whose defaults were applied on an earlier start. Admins' later edits to those are kept.
         var seeded = (await db.SeededPermissions.Select(s => s.Key).ToListAsync()).ToHashSet();
 

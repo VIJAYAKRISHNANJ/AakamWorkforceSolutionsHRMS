@@ -68,6 +68,49 @@ public class AttendanceRulesTests
     }
 
     [Fact]
+    public void Approved_leave_replaces_the_day_and_sets_its_pay()
+    {
+        var cl = new LeaveOnDay("CL", Paid: true, HalfDay: false);
+        var lop = new LeaveOnDay("LOP", Paid: false, HalfDay: false);
+        var halfCl = new LeaveOnDay("CL", Paid: true, HalfDay: true);
+
+        var paid = AttendanceRules.Evaluate(Monday, Today, null, Rules, Tz, null, Joined, null, cl);
+        Assert.Equal((St.Leave, "CL", 1m), (paid.Status, paid.Code, paid.Payable));
+        var unpaid = AttendanceRules.Evaluate(Monday, Today, null, Rules, Tz, null, Joined, null, lop);
+        Assert.Equal((St.UnpaidLeave, "LOP", 0m), (unpaid.Status, unpaid.Code, unpaid.Payable));
+
+        // Half-day leave plus a morning's work (4.5 h) is a full paid day; with no work it is half a day
+        var halfWorked = AttendanceRules.Evaluate(Monday, Today, Punch(Monday, "09:30", "14:00"), Rules, Tz, null, Joined, null, halfCl);
+        Assert.Equal((St.HalfDayLeave, "½CL", 1m), (halfWorked.Status, halfWorked.Code, halfWorked.Payable));
+        Assert.Equal(0.5m, AttendanceRules.Evaluate(Monday, Today, null, Rules, Tz, null, Joined, null, halfCl).Payable);
+
+        // Leave never turns a holiday or weekly off into a leave day
+        Assert.Equal(St.Holiday, AttendanceRules.Evaluate(Monday, Today, null, Rules, Tz, "Holi", Joined, null, cl).Status);
+
+        var s = AttendanceRules.Summarize([paid, unpaid, halfWorked]);
+        Assert.Equal((1.5m, 1m, 2m), (s.PaidLeave, s.UnpaidLeave, s.PayableDays));
+    }
+
+    [Fact]
+    public void Leave_days_skip_weekly_offs_and_holidays()
+    {
+        var holi = new HashSet<DateOnly> { new(2026, 3, 4) };
+        // Mon 2 to Sun 8 March: Sunday off, 4 March a holiday, Saturday 7 (1st Saturday) a working day
+        Assert.Equal(5m, AttendanceRules.LeaveDays(new DateOnly(2026, 3, 2), new DateOnly(2026, 3, 8), false, Rules, holi));
+        Assert.Equal(0.5m, AttendanceRules.LeaveDays(Monday, Monday, true, Rules, holi));
+        Assert.Equal(0m, AttendanceRules.LeaveDays(new DateOnly(2026, 3, 1), new DateOnly(2026, 3, 1), false, Rules, holi));
+    }
+
+    [Theory]
+    [InlineData("2024-06-15", 2026, 12)]   // joined before the year: full quota
+    [InlineData("2026-07-10", 2026, 6)]    // July to December: 6 of 12 months
+    [InlineData("2026-10-01", 2026, 3)]
+    [InlineData("2026-12-20", 2026, 1)]    // 1 month of 12 days = 1
+    [InlineData("2027-01-05", 2026, 0)]    // not yet joined
+    public void New_joiners_get_a_share_of_the_yearly_quota(string joined, int year, decimal expected) =>
+        Assert.Equal(expected, Endpoints.LeaveEndpoints.Prorated(12, DateOnly.Parse(joined), year));
+
+    [Fact]
     public void The_month_summary_counts_payable_days()
     {
         var days = new[]

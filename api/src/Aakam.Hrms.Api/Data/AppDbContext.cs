@@ -25,6 +25,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<AttendanceRecord> AttendanceRecords => Set<AttendanceRecord>();
     public DbSet<AttendanceCorrection> AttendanceCorrections => Set<AttendanceCorrection>();
     public DbSet<AttendanceMonthLock> AttendanceMonthLocks => Set<AttendanceMonthLock>();
+    public DbSet<LeaveType> LeaveTypes => Set<LeaveType>();
+    public DbSet<LeaveAllocation> LeaveAllocations => Set<LeaveAllocation>();
+    public DbSet<LeaveRequest> LeaveRequests => Set<LeaveRequest>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -256,6 +259,39 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         {
             e.ToTable("attendance_month_locks");
             e.HasKey(x => new { x.TenantId, x.Year, x.Month });
+        });
+
+        b.Entity<LeaveType>(e =>
+        {
+            e.ToTable("leave_types");
+            e.Property(x => x.Code).HasMaxLength(10);
+            e.Property(x => x.Name).HasMaxLength(100);
+            e.Property(x => x.AnnualQuota).HasPrecision(5, 1);
+            e.HasIndex(x => new { x.TenantId, x.Code }).IsUnique();
+            e.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<LeaveAllocation>(e =>
+        {
+            e.ToTable("leave_allocations");
+            e.Property(x => x.Days).HasPrecision(5, 1);
+            e.Property(x => x.Note).HasMaxLength(300);
+            e.HasIndex(x => new { x.EmployeeId, x.LeaveTypeId, x.Year }).IsUnique();
+            e.HasOne<Employee>().WithMany().HasForeignKey(x => x.EmployeeId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<LeaveType>().WithMany().HasForeignKey(x => x.LeaveTypeId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<LeaveRequest>(e =>
+        {
+            e.ToTable("leave_requests");
+            e.Property(x => x.Days).HasPrecision(5, 1);
+            e.Property(x => x.Reason).HasMaxLength(500);
+            e.Property(x => x.Status).HasMaxLength(20);
+            e.Property(x => x.DecisionNote).HasMaxLength(500);
+            e.HasIndex(x => new { x.TenantId, x.Status });
+            e.HasIndex(x => new { x.EmployeeId, x.FromDate });
+            e.HasOne<Employee>().WithMany().HasForeignKey(x => x.EmployeeId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.LeaveType).WithMany().HasForeignKey(x => x.LeaveTypeId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 }

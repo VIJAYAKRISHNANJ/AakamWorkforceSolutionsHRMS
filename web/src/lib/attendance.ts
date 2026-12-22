@@ -12,6 +12,9 @@ export const STATUS: Record<DayStatus, { label: string; cell: string; badge: 'gr
   WeeklyOff: { label: 'Weekly off', cell: 'bg-slate-100 text-slate-500', badge: 'slate' },
   Upcoming: { label: '', cell: 'bg-white text-slate-400', badge: 'slate' },
   NotEmployed: { label: 'Not employed', cell: 'bg-white text-slate-300', badge: 'slate' },
+  Leave: { label: 'On leave', cell: 'bg-sky-50 text-sky-700', badge: 'brand' },
+  UnpaidLeave: { label: 'Unpaid leave', cell: 'bg-red-50 text-red-700', badge: 'red' },
+  HalfDayLeave: { label: 'Half-day leave', cell: 'bg-sky-50 text-sky-700', badge: 'brand' },
 }
 
 /** Register cell code → colour classes */
@@ -24,7 +27,12 @@ export const CODE_CELL: Record<string, string> = {
   H: 'bg-slate-100 text-slate-500',
   WO: 'bg-slate-100 text-slate-400',
   '-': 'text-slate-300',
+  LOP: 'bg-red-50 text-red-700',
+  '½LOP': 'bg-red-50 text-red-700',
 }
+
+/** Leave codes (CL, SL, ½CL …) are not fixed, so anything not listed above is shown as leave */
+export const codeCell = (code: string) => CODE_CELL[code] ?? (code ? 'bg-sky-50 text-sky-700' : 'text-slate-300')
 
 /** "09:42:00" → "09:42" */
 export const hhmm = (t: string | null | undefined) => (t ? t.slice(0, 5) : '—')

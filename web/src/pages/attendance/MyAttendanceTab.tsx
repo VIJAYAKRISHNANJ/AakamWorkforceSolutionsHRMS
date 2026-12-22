@@ -124,7 +124,7 @@ export function MyAttendanceTab() {
   const pendingDates = new Set(corrections.filter((c) => c.status === 'Pending').map((c) => c.date))
   const leadingBlanks = data ? (new Date(ym.year, ym.month - 1, 1).getDay() + 6) % 7 : 0
   const canCorrect = (d: DayResult) =>
-    !data?.locked && !pendingDates.has(d.date) && !['Upcoming', 'NotEmployed', 'NotCheckedIn'].includes(d.status)
+    !data?.locked && !pendingDates.has(d.date) && !['Upcoming', 'NotEmployed', 'NotCheckedIn', 'Leave', 'UnpaidLeave'].includes(d.status)
 
   async function cancel(c: Correction) {
     try {
@@ -165,11 +165,12 @@ export function MyAttendanceTab() {
         )
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
             <Tile label="Present" value={data.summary.present} tone="text-emerald-700" />
             <Tile label="Half days" value={data.summary.halfDays} tone="text-orange-700" />
             <Tile label="Absent" value={data.summary.absent} tone="text-red-700" />
             <Tile label="Missed check-out" value={data.summary.missedPunches} tone="text-amber-700" />
+            <Tile label="Leave" value={data.summary.paidLeave + data.summary.unpaidLeave} tone="text-sky-700" />
             <Tile label="Late" value={data.summary.late} />
             <Tile label="Hours worked" value={hours(data.summary.workedMinutes)} />
           </div>
@@ -203,7 +204,7 @@ export function MyAttendanceTab() {
                 </button>
               ))}
             </div>
-            <p className="text-muted mt-3 text-xs">P present · HD half day · A absent · MP missed check-out · H holiday · WO weekly off · • late. Tap a day for details.</p>
+            <p className="text-muted mt-3 text-xs">P present · HD half day · A absent · MP missed check-out · CL/SL… leave · LOP unpaid · ½ half-day leave · H holiday · WO weekly off · • late. Tap a day for details.</p>
           </section>
         </>
       )}

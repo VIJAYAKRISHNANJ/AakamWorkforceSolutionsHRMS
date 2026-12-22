@@ -450,6 +450,9 @@ export type DayStatus =
   | 'WeeklyOff'
   | 'Upcoming'
   | 'NotEmployed'
+  | 'Leave'
+  | 'UnpaidLeave'
+  | 'HalfDayLeave'
 
 export interface DayResult {
   date: string
@@ -462,6 +465,8 @@ export interface DayResult {
   checkOut: string | null
   isCorrected: boolean
   holidayName: string | null
+  leaveCode: string | null
+  payable: number
 }
 
 export interface MonthSummary {
@@ -474,6 +479,8 @@ export interface MonthSummary {
   weeklyOffs: number
   payableDays: number
   workedMinutes: number
+  paidLeave: number
+  unpaidLeave: number
 }
 
 export interface AttendanceSettings {
@@ -586,4 +593,95 @@ export const attendanceApi = {
   locks: () => apiFetch<MonthLock[]>('/attendance/locks'),
   lock: (year: number, month: number) => apiFetch<void>('/attendance/locks', { method: 'POST', body: JSON.stringify({ year, month }) }),
   unlock: (year: number, month: number) => apiFetch<void>(`/attendance/locks/${year}/${month}`, { method: 'DELETE' }),
+}
+
+// ---------- Leave (MVP Step 5) ----------
+
+export interface LeaveType {
+  id: string
+  code: string
+  name: string
+  annualQuota: number
+  isPaid: boolean
+  allowHalfDay: boolean
+  isActive: boolean
+}
+
+export interface LeaveBalance {
+  leaveTypeId: string
+  code: string
+  name: string
+  isPaid: boolean
+  /** null for unpaid leave (no limit) */
+  allocated: number | null
+  used: number
+  pending: number
+  available: number | null
+  isOverride: boolean
+}
+
+export interface EmployeeBalances {
+  employeeId: string
+  employeeCode: string
+  name: string
+  department: string | null
+  balances: LeaveBalance[]
+}
+
+export type LeaveStatus = 'Pending' | 'Approved' | 'Rejected' | 'Cancelled'
+
+export interface LeaveRequest {
+  id: string
+  employeeId: string
+  employeeCode: string
+  employeeName: string
+  leaveTypeId: string
+  typeCode: string
+  typeName: string
+  isPaid: boolean
+  fromDate: string
+  toDate: string
+  halfDay: boolean
+  days: number
+  reason: string
+  status: LeaveStatus
+  requestedAtUtc: string
+  decidedByName: string | null
+  decidedAtUtc: string | null
+  decisionNote: string | null
+}
+
+export interface LeaveCalendarEntry {
+  employeeId: string
+  name: string
+  department: string | null
+  fromDate: string
+  toDate: string
+  halfDay: boolean
+  status: LeaveStatus
+  /** Shown only to HR, the manager and the person */
+  typeCode: string | null
+}
+
+export const leaveApi = {
+  types: (includeInactive = false) => apiFetch<LeaveType[]>('/leave/types' + qs({ includeInactive: includeInactive || undefined })),
+  saveType: (t: Omit<LeaveType, 'id'> & { id?: string }) =>
+    apiFetch<LeaveType>(t.id ? `/leave/types/${t.id}` : '/leave/types', { method: t.id ? 'PUT' : 'POST', body: JSON.stringify(t) }),
+
+  myBalances: (year: number) => apiFetch<LeaveBalance[]>('/leave/balances/mine' + qs({ year })),
+  balances: (year: number) => apiFetch<EmployeeBalances[]>('/leave/balances' + qs({ year })),
+  setAllocation: (a: { employeeId: string; leaveTypeId: string; year: number; days: number | null; note: string }) =>
+    apiFetch<LeaveBalance[]>('/leave/allocations', { method: 'PUT', body: JSON.stringify(a) }),
+
+  preview: (from: string, to: string, halfDay: boolean) =>
+    apiFetch<{ days: number; holidays: Holiday[] }>('/leave/preview' + qs({ from, to, halfDay })),
+  apply: (r: { leaveTypeId: string; fromDate: string; toDate: string; halfDay: boolean; reason: string }) =>
+    apiFetch<LeaveRequest>('/leave/requests', { method: 'POST', body: JSON.stringify(r) }),
+  mine: () => apiFetch<LeaveRequest[]>('/leave/requests/mine'),
+  pending: () => apiFetch<LeaveRequest[]>('/leave/requests/pending'),
+  all: (f: { year: number; status?: string }) => apiFetch<LeaveRequest[]>('/leave/requests' + qs(f)),
+  decide: (id: string, approve: boolean, note: string) =>
+    apiFetch<LeaveRequest>(`/leave/requests/${id}/decide`, { method: 'POST', body: JSON.stringify({ approve, note }) }),
+  cancel: (id: string, note = '') => apiFetch<LeaveRequest>(`/leave/requests/${id}/cancel`, { method: 'POST', body: JSON.stringify({ note }) }),
+  calendar: (year: number, month: number) => apiFetch<LeaveCalendarEntry[]>('/leave/calendar' + qs({ year, month })),
 }

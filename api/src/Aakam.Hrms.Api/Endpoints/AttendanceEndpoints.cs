@@ -128,8 +128,9 @@ public static class AttendanceEndpoints
         var now = clock.GetUtcNow().UtcDateTime;
         var today = AttendanceRules.LocalDate(now, tz);
         var rec = await db.AttendanceRecords.FirstOrDefaultAsync(r => r.EmployeeId == emp.Id && r.Date == today);
-        var holiday = await db.Holidays.Where(h => h.TenantId == me.TenantId && h.Date == today).Select(h => h.Name).FirstOrDefaultAsync();
-        var day = AttendanceRules.Evaluate(today, today, rec, s, tz, holiday, emp.DateOfJoining, emp.ExitDate);
+        var holiday = (await HolidaysAsync(db, me.TenantId, today, today)).GetValueOrDefault(today); // public holidays only
+        var leave = (await LeaveEndpoints.ApprovedLeaveAsync(db, [emp.Id], today, today)).GetValueOrDefault((emp.Id, today));
+        var day = AttendanceRules.Evaluate(today, today, rec, s, tz, holiday, emp.DateOfJoining, emp.ExitDate, leave);
         return Results.Ok(new TodayDto(today, now, emp.Id, emp.FullName, day,
             rec?.CheckInLatitude is not null, rec?.CheckOutLatitude is not null, ToDto(s)));
     }
@@ -423,7 +424,7 @@ public static class AttendanceEndpoints
         title.Style.Font.FontSize = 14;
 
         string[] lead = ["Code", "Name", "Department"];
-        string[] totals = ["Present", "Half days", "Absent", "Missed punch", "Late", "Holidays", "Weekly off", "Payable days", "Hours worked"];
+        string[] totals = ["Present", "Half days", "Absent", "Missed punch", "Late", "Holidays", "Weekly off", "Paid leave", "Unpaid leave (LOP)", "Payable days", "Hours worked"];
         const int head = 3;
         for (var i = 0; i < lead.Length; i++) ws.Cell(head, i + 1).Value = lead[i];
         for (var d = 0; d < r.Days.Count; d++)
@@ -456,12 +457,12 @@ public static class AttendanceEndpoints
                 cell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
                 var colour = p.Days[d].Code switch
                 {
-                    "A" => "#FEE2E2", "MP" => "#FEF3C7", "HD" => "#FFEDD5", "H" or "WO" => "#F1F5F9", _ => null,
+                    "A" or "LOP" or "½LOP" => "#FEE2E2", "MP" => "#FEF3C7", "HD" => "#FFEDD5", "H" or "WO" => "#F1F5F9", "P" or "IN" or "-" or "" => null, _ => "#E0F2FE",
                 };
                 if (colour is not null) cell.Style.Fill.BackgroundColor = XLColor.FromHtml(colour);
             }
             var sm = p.Summary;
-            object[] values = [sm.Present, sm.HalfDays, sm.Absent, sm.MissedPunches, sm.Late, sm.Holidays, sm.WeeklyOffs, sm.PayableDays,
+            object[] values = [sm.Present, sm.HalfDays, sm.Absent, sm.MissedPunches, sm.Late, sm.Holidays, sm.WeeklyOffs, sm.PaidLeave, sm.UnpaidLeave, sm.PayableDays,
                 Math.Round(sm.WorkedMinutes / 60m, 1)];
             for (var i = 0; i < values.Length; i++) ws.Cell(y, totalCol + i).Value = XLCellValue.FromObject(values[i]);
         }
@@ -473,7 +474,7 @@ public static class AttendanceEndpoints
         ws.SheetView.FreezeColumns(2);
 
         var legendRow = head + r.Rows.Count + 2;
-        ws.Cell(legendRow, 1).Value = "P present · HD half day · A absent · MP missed punch · H holiday · WO weekly off · - not employed · * late";
+        ws.Cell(legendRow, 1).Value = "P present · HD half day · A absent · MP missed punch · H holiday · WO weekly off · CL/SL/EL… paid leave · LOP unpaid leave · ½ half-day leave · - not employed · * late";
         ws.Cell(legendRow, 1).Style.Font.Italic = true;
 
         using var ms = new MemoryStream();
@@ -553,23 +554,24 @@ public static class AttendanceEndpoints
         var records = (await db.AttendanceRecords.Where(r => ids.Contains(r.EmployeeId) && r.Date >= start && r.Date <= end).ToListAsync())
             .ToDictionary(r => (r.EmployeeId, r.Date));
         var holidays = await HolidaysAsync(db, tenantId, start, end);
+        var leave = await LeaveEndpoints.ApprovedLeaveAsync(db, ids, start, end);
         var dates = Enumerable.Range(0, end.DayNumber - start.DayNumber + 1).Select(start.AddDays).ToList();
         return people.ToDictionary(p => p.Id, p => dates.Select(d => AttendanceRules.Evaluate(d, today, records.GetValueOrDefault((p.Id, d)),
-            s, tz, holidays.GetValueOrDefault(d), p.DateOfJoining, p.ExitDate)).ToList());
+            s, tz, holidays.GetValueOrDefault(d), p.DateOfJoining, p.ExitDate, leave.GetValueOrDefault((p.Id, d)))).ToList());
     }
 
-    private static async Task<Dictionary<DateOnly, string>> HolidaysAsync(AppDbContext db, Guid tenantId, DateOnly from, DateOnly to) =>
+    internal static async Task<Dictionary<DateOnly, string>> HolidaysAsync(AppDbContext db, Guid tenantId, DateOnly from, DateOnly to) =>
         await db.Holidays.Where(h => h.TenantId == tenantId && h.Date >= from && h.Date <= to && h.Type == HolidayTypes.Public)
             .ToDictionaryAsync(h => h.Date, h => h.Name);
 
     internal static async Task<AttendanceSettings> SettingsAsync(AppDbContext db, Guid tenantId) =>
         await db.AttendanceSettings.AsNoTracking().FirstOrDefaultAsync(x => x.TenantId == tenantId) ?? new AttendanceSettings { TenantId = tenantId };
 
-    private static Task<Employee?> MyEmployeeAsync(AppDbContext db, CurrentUser me) =>
+    internal static Task<Employee?> MyEmployeeAsync(AppDbContext db, CurrentUser me) =>
         db.Employees.FirstOrDefaultAsync(e => e.TenantId == me.TenantId && e.UserId == me.Id);
 
     /// <summary>The sign-in of the employee's manager, if they have one that can sign in.</summary>
-    private static async Task<Guid?> ManagerUserIdAsync(AppDbContext db, Employee emp)
+    internal static async Task<Guid?> ManagerUserIdAsync(AppDbContext db, Employee emp)
     {
         if (emp.ManagerId is null) return null;
         return await (from m in db.Employees
@@ -578,7 +580,7 @@ public static class AttendanceEndpoints
                       select (Guid?)u.Id).FirstOrDefaultAsync();
     }
 
-    private static Task<bool> IsLockedAsync(AppDbContext db, Guid tenantId, DateOnly date) =>
+    internal static Task<bool> IsLockedAsync(AppDbContext db, Guid tenantId, DateOnly date) =>
         db.AttendanceMonthLocks.AnyAsync(l => l.TenantId == tenantId && l.Year == date.Year && l.Month == date.Month);
 
     private static async Task<List<CorrectionDto>> CorrectionDtosAsync(AppDbContext db, TimeZoneInfo tz, IQueryable<AttendanceCorrection> q)

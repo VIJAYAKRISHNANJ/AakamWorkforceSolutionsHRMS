@@ -4,7 +4,7 @@ import { attendanceApi, type Register } from '../../lib/api'
 import { useAuth } from '../../auth/AuthContext'
 import { Badge, EmptyState, ErrorBanner, Modal } from '../../components/ui'
 import { inputClass, primaryButton, secondaryButton } from '../../components/styles'
-import { CODE_CELL, hours, MONTHS, shiftMonth } from '../../lib/attendance'
+import { codeCell, hours, MONTHS, shiftMonth } from '../../lib/attendance'
 import { formatDate } from '../../lib/format'
 
 interface Editing {
@@ -193,6 +193,8 @@ export function RegisterTab() {
                   <th className="px-2 py-2 font-semibold">HD</th>
                   <th className="px-2 py-2 font-semibold">A</th>
                   <th className="px-2 py-2 font-semibold">Late</th>
+                  <th className="px-2 py-2 font-semibold">Leave</th>
+                  <th className="px-2 py-2 font-semibold">LOP</th>
                   <th className="px-2 py-2 font-semibold whitespace-nowrap">Payable</th>
                   <th className="px-2 py-2 font-semibold">Hours</th>
                 </tr>
@@ -213,7 +215,7 @@ export function RegisterTab() {
                           <button
                             disabled={!editable}
                             onClick={() => setEditing({ employeeId: r.employeeId, name: r.name, date })}
-                            className={'h-7 w-full rounded font-medium disabled:cursor-default ' + (CODE_CELL[c.code] ?? 'text-slate-300')}
+                            className={'h-7 w-full rounded font-medium disabled:cursor-default ' + codeCell(c.code)}
                             title={c.late ? 'Late' : undefined}
                           >
                             {c.code}
@@ -226,6 +228,8 @@ export function RegisterTab() {
                     <td className="px-2 text-center">{r.summary.halfDays}</td>
                     <td className="px-2 text-center text-red-700">{r.summary.absent}</td>
                     <td className="px-2 text-center">{r.summary.late}</td>
+                    <td className="px-2 text-center text-sky-700">{r.summary.paidLeave}</td>
+                    <td className="px-2 text-center text-red-700">{r.summary.unpaidLeave}</td>
                     <td className="px-2 text-center font-semibold">{r.summary.payableDays}</td>
                     <td className="px-2 text-center whitespace-nowrap">{hours(r.summary.workedMinutes)}</td>
                   </tr>
@@ -234,7 +238,7 @@ export function RegisterTab() {
             </table>
           </div>
           <p className="text-muted mt-3 text-xs">
-            P present · HD half day · A absent · MP missed check-out · IN checked in now · H holiday · WO weekly off · – not employed · • late.
+            P present · HD half day · A absent · MP missed check-out · IN checked in now · H holiday · WO weekly off · CL/SL/EL… leave · LOP unpaid leave · ½ half-day leave · – not employed · • late.
             {canManage && !data.locked && ' Click a day to set its times.'}
           </p>
         </>
