@@ -181,6 +181,7 @@ v1.MapUserEndpoints();
 v1.MapRoleEndpoints();
 v1.MapAuditEndpoints();
 v1.MapNotificationEndpoints();
+v1.MapOrganizationEndpoints();
 
 if (servesWeb)
 {

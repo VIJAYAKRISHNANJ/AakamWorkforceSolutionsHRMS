@@ -213,3 +213,73 @@ export const adminApi = {
   loginHistory: (f: { search?: string; succeeded?: boolean; from?: string; to?: string; page?: number }) =>
     apiFetch<Paged<LoginItem>>('/login-history' + qs(f)),
 }
+
+// ---------- Company setup (MVP Step 2) ----------
+
+export interface CompanyProfile {
+  legalName: string
+  displayName: string | null
+  addressLine1: string | null
+  addressLine2: string | null
+  city: string | null
+  state: string | null
+  pincode: string | null
+  country: string
+  phone: string | null
+  email: string | null
+  website: string | null
+  pan: string | null
+  tan: string | null
+  gstin: string | null
+  pfRegistrationNo: string | null
+  esiRegistrationNo: string | null
+  financialYearStartMonth: number
+  logoDataUrl: string | null
+  updatedAtUtc: string | null
+}
+
+export type CompanyUpdate = Omit<CompanyProfile, 'logoDataUrl' | 'updatedAtUtc'>
+
+export interface Department {
+  id: string
+  code: string
+  name: string
+  description: string | null
+  isActive: boolean
+}
+
+export interface Designation {
+  id: string
+  name: string
+  description: string | null
+  isActive: boolean
+}
+
+export type HolidayType = 'Public' | 'Optional'
+
+export interface Holiday {
+  id: string
+  /** yyyy-mm-dd */
+  date: string
+  name: string
+  type: HolidayType
+}
+
+export const orgApi = {
+  getCompany: () => apiFetch<CompanyProfile>('/company'),
+  updateCompany: (c: CompanyUpdate) => apiFetch<CompanyProfile>('/company', { method: 'PUT', body: JSON.stringify(c) }),
+  setLogo: (dataUrl: string | null) => apiFetch<CompanyProfile>('/company/logo', { method: 'PUT', body: JSON.stringify({ dataUrl }) }),
+
+  departments: (includeInactive = false) => apiFetch<Department[]>('/departments' + qs({ includeInactive: includeInactive || undefined })),
+  saveDepartment: (d: { id?: string; code: string; name: string; description: string; isActive: boolean }) =>
+    apiFetch<Department>(d.id ? `/departments/${d.id}` : '/departments', { method: d.id ? 'PUT' : 'POST', body: JSON.stringify(d) }),
+
+  designations: (includeInactive = false) => apiFetch<Designation[]>('/designations' + qs({ includeInactive: includeInactive || undefined })),
+  saveDesignation: (d: { id?: string; name: string; description: string; isActive: boolean }) =>
+    apiFetch<Designation>(d.id ? `/designations/${d.id}` : '/designations', { method: d.id ? 'PUT' : 'POST', body: JSON.stringify(d) }),
+
+  holidays: (year: number) => apiFetch<Holiday[]>('/holidays' + qs({ year })),
+  saveHoliday: (h: { id?: string; date: string; name: string; type: HolidayType }) =>
+    apiFetch<Holiday>(h.id ? `/holidays/${h.id}` : '/holidays', { method: h.id ? 'PUT' : 'POST', body: JSON.stringify(h) }),
+  deleteHoliday: (id: string) => apiFetch<void>(`/holidays/${id}`, { method: 'DELETE' }),
+}

@@ -28,6 +28,9 @@ public static class Seeder
             logger.LogInformation("Seeded tenant {Tenant}", tenant.Name);
         }
 
+        // Permissions whose defaults were applied on an earlier start. Admins' later edits to those are kept.
+        var seeded = (await db.SeededPermissions.Select(s => s.Key).ToListAsync()).ToHashSet();
+
         foreach (var (name, description) in Roles.Standard)
         {
             var role = await roles.FindByNameAsync(name);
@@ -38,16 +41,27 @@ public static class Seeder
                 if (!result.Succeeded) throw new InvalidOperationException($"Could not create role {name}: {Describe(result)}");
             }
 
-            // Default permissions, applied only to a role that has none yet (admins' later edits are kept)
-            var hasAny = await db.RoleClaims.AnyAsync(c => c.RoleId == role.Id && c.ClaimType == Permissions.ClaimType);
-            if (!hasAny && Permissions.Defaults.TryGetValue(name, out var perms) && perms.Length > 0)
+            if (!Permissions.Defaults.TryGetValue(name, out var defaults)) continue;
+            var held = await db.RoleClaims.Where(c => c.RoleId == role.Id && c.ClaimType == Permissions.ClaimType)
+                .Select(c => c.ClaimValue!).ToListAsync();
+
+            // A role with no permissions yet gets all its defaults; otherwise only permissions new since the last start
+            var grant = (held.Count == 0 ? defaults : defaults.Where(p => !seeded.Contains(p))).Except(held).ToList();
+            if (grant.Count > 0)
             {
-                db.RoleClaims.AddRange(perms.Select(p => new IdentityRoleClaim<Guid>
+                db.RoleClaims.AddRange(grant.Select(p => new IdentityRoleClaim<Guid>
                 {
                     RoleId = role.Id, ClaimType = Permissions.ClaimType, ClaimValue = p,
                 }));
                 await db.SaveChangesAsync();
             }
+        }
+
+        var newKeys = Permissions.All.Select(p => p.Key).Where(k => !seeded.Contains(k)).ToList();
+        if (newKeys.Count > 0)
+        {
+            db.SeededPermissions.AddRange(newKeys.Select(k => new SeededPermission { Key = k }));
+            await db.SaveChangesAsync();
         }
 
         // SuperAdmin always holds every permission, including ones added by later modules

@@ -13,6 +13,8 @@ public static class Permissions
     public const string RolesRead = "roles.read";
     public const string RolesManage = "roles.manage";
     public const string AuditRead = "audit.read";
+    public const string CompanyRead = "company.read";
+    public const string CompanyManage = "company.manage";
 
     public static readonly (string Key, string Module, string Label)[] All =
     [
@@ -21,6 +23,8 @@ public static class Permissions
         (RolesRead, "Users & Roles", "View roles and permissions"),
         (RolesManage, "Users & Roles", "Change role permissions"),
         (AuditRead, "Audit", "View audit log and sign-in history"),
+        (CompanyRead, "Company setup", "View company details and statutory numbers"),
+        (CompanyManage, "Company setup", "Edit company details, departments, designations and holidays"),
     ];
 
     public static bool IsKnown(string key) => All.Any(p => p.Key == key);
@@ -29,10 +33,10 @@ public static class Permissions
     public static readonly Dictionary<string, string[]> Defaults = new()
     {
         [Roles.SuperAdmin] = All.Select(p => p.Key).ToArray(),
-        [Roles.CompanyAdmin] = [UsersRead, UsersManage, RolesRead, AuditRead],
-        [Roles.HRAdmin] = [UsersRead],
+        [Roles.CompanyAdmin] = [UsersRead, UsersManage, RolesRead, AuditRead, CompanyRead, CompanyManage],
+        [Roles.HRAdmin] = [UsersRead, CompanyRead, CompanyManage],
         [Roles.Recruiter] = [],
-        [Roles.PayrollAdmin] = [],
+        [Roles.PayrollAdmin] = [CompanyRead],
         [Roles.Manager] = [],
         [Roles.Employee] = [],
         [Roles.ClientUser] = [],
