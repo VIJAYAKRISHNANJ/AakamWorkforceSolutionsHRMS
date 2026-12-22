@@ -190,6 +190,8 @@ v1.MapEmployeeEndpoints();
 v1.MapAttendanceEndpoints();
 v1.MapLeaveEndpoints();
 v1.MapPayrollEndpoints();
+v1.MapDashboardEndpoints();
+v1.MapReportEndpoints();
 
 if (servesWeb)
 {

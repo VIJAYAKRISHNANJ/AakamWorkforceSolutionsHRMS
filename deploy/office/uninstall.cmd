@@ -1,5 +1,5 @@
 @echo off
-rem Removes the Aakam HRMS Windows service and firewall rule.
+rem Removes the Aakam HRMS Windows service, firewall rule and nightly backup task.
 rem Keeps C:\AakamHRMS (settings) and the database, so a later setup.cmd picks up where it left off.
 net session >nul 2>&1
 if %errorlevel% neq 0 (
@@ -9,5 +9,6 @@ if %errorlevel% neq 0 (
 sc.exe stop AakamHRMS >nul 2>&1
 sc.exe delete AakamHRMS
 powershell -NoProfile -Command "Get-NetFirewallRule -DisplayName 'Aakam HRMS' -ErrorAction SilentlyContinue | Remove-NetFirewallRule"
-echo Aakam HRMS service and firewall rule removed. C:\AakamHRMS and the database were kept.
+powershell -NoProfile -Command "Unregister-ScheduledTask -TaskName 'Aakam HRMS backup' -Confirm:$false -ErrorAction SilentlyContinue"
+echo Aakam HRMS service, firewall rule and backup task removed. C:\AakamHRMS, its backups and the database were kept.
 pause

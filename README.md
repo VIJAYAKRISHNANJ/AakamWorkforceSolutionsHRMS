@@ -4,6 +4,22 @@ From Hiring to Payroll — one workforce platform for Aakam Workforce Solution.
 
 - Requirements: [Aakam HRMS FRD](https://claude.ai/artifact/Mr2QXA9RYG6txbPQt8riUx)
 - Build plan: [15-Phase Build Plan](https://claude.ai/artifact/H3LKbWmeRq51m1gmYBDNYj)
+- What was built first: [MVP plan for a 15-person company](https://claude.ai/artifact/Nv1FZZBzzzBvuvafhpE5P7)
+
+## What is in it (MVP)
+
+| Area | What people can do |
+| --- | --- |
+| Sign-in and security | Sign in, forgot password, forced first password change, lockout, roles and permissions, audit log, notifications |
+| Organization | Company details and logo, departments, designations, holiday calendar |
+| Employees | Records with job, statutory and bank details, documents, directory, My profile, Excel import, sign-in accounts |
+| Attendance | Check in / out from phone or PC, shift rules, late and half days, corrections approved by the manager, monthly register, month lock |
+| Leave | Leave types and yearly balances, apply / approve / cancel, team calendar, leave and LOP in attendance |
+| Payroll | Salaries with history, PF / ESI / professional tax, monthly run from locked attendance, payslip PDFs, salary register |
+| Dashboard and reports | Today's attendance, headcount, approvals waiting, payroll and backup status; Excel reports |
+
+Manual test checklists for each step are in [docs/testing](docs/testing). The administrator's guide for the office
+is [deploy/office/ADMIN-GUIDE.md](deploy/office/ADMIN-GUIDE.md).
 
 ## Structure
 
@@ -65,6 +81,8 @@ office network. The API serves the web app too, so there is a single address suc
    then installs to `C:\AakamHRMS`, creates the `aakam_hrms_prod` database, installs and starts the
    **Aakam HRMS** service, opens the firewall port and prints the staff address.
 3. To update later, build a new package and run `setup.cmd` again: data and settings are kept.
+4. Setup also schedules a nightly database backup (21:00, newest 14 kept in `C:\AakamHRMS\backups`) and installs
+   `backup.cmd` and `restore.cmd`. The dashboard shows administrators when the last backup ran.
 
 Full steps for the office, including how staff add it to their desktop or phone home screen, are in
 [deploy/office/README-OFFICE.txt](deploy/office/README-OFFICE.txt).

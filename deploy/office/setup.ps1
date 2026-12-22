@@ -4,7 +4,11 @@
 # Later runs: replaces the program with the new version and restarts. Settings and data are kept.
 # Works with the Windows PowerShell 5.1 that comes with Windows.
 
-param([int]$Port = 8080)
+param(
+    [int]$Port = 8080,
+    # Time of the nightly database backup (24-hour clock); the PC must be on then, or it runs when it next starts
+    [string]$BackupTime = '21:00'
+)
 
 $ErrorActionPreference = 'Stop'
 $ServiceName = 'AakamHRMS'
@@ -172,6 +176,27 @@ if ($publicNets) {
     Write-Host '      In Settings > Network & internet, set the office network to Private.' -ForegroundColor Yellow
 }
 
+# ---------------------------------------------------------------- nightly backup
+Step "Setting up the nightly database backup ($BackupTime)"
+foreach ($f in 'backup.ps1', 'restore.ps1', 'backup.cmd', 'restore.cmd') {
+    Copy-Item (Join-Path $PSScriptRoot $f) $InstallDir -Force
+}
+$backupDir = Join-Path $InstallDir 'backups'
+New-Item -ItemType Directory -Force -Path $backupDir | Out-Null
+# Backups hold salaries and personal data: only administrators and SYSTEM may read them
+& icacls $backupDir /inheritance:r /grant:r 'Administrators:(OI)(CI)F' 'SYSTEM:(OI)(CI)F' | Out-Null
+
+$action = New-ScheduledTaskAction -Execute 'powershell.exe' `
+    -Argument ('-NoProfile -ExecutionPolicy Bypass -File "' + (Join-Path $InstallDir 'backup.ps1') + '"')
+$trigger = New-ScheduledTaskTrigger -Daily -At $BackupTime
+# StartWhenAvailable: if the PC was off at backup time, the backup runs as soon as it is back on
+$taskSettings = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 1)
+$principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+Register-ScheduledTask -TaskName 'Aakam HRMS backup' -Action $action -Trigger $trigger -Settings $taskSettings `
+    -Principal $principal -Description 'Nightly backup of the Aakam HRMS database to C:\AakamHRMS\backups (keeps 14).' -Force | Out-Null
+Write-Host "Backups are saved in $backupDir (the newest 14 are kept)."
+Write-Host "Tip: to keep a second copy on another drive, put that folder's path in $InstallDir\backup-copy-to.txt"
+
 # ---------------------------------------------------------------- start and check
 Step 'Starting Aakam HRMS'
 Start-Service -Name $ServiceName
@@ -186,6 +211,11 @@ for ($i = 0; $i -lt 45; $i++) {
 if (-not $ok) {
     Fail "The service did not answer on port $Port. See Event Viewer > Windows Logs > Application (source: AakamHRMS)."
 }
+
+# The database now exists with all its tables: take a first backup so the dashboard shows one straight away
+Step 'Taking a first backup'
+& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $InstallDir 'backup.ps1') -Reason 'setup'
+if ($LASTEXITCODE -ne 0) { Write-Host "The first backup failed; see $backupDir\backup.log. The nightly task will try again." -ForegroundColor Yellow }
 
 $ips = Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
        Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' -and $_.PrefixOrigin -ne 'WellKnown' } |

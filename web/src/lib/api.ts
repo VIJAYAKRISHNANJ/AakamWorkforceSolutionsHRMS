@@ -815,3 +815,41 @@ export const payrollApi = {
   myPayslips: () => apiFetch<MyPayslip[]>('/payroll/payslips/mine'),
   payslipPdf: (id: string) => apiBlob(`/payroll/payslips/${id}/pdf`),
 }
+
+// ---------- Dashboard and reports (MVP Step 7) ----------
+
+export interface Dashboard {
+  employeeLinked: boolean
+  myPendingLeave: number
+  myPendingCorrections: number
+  approvalsWaiting: number
+  onLeaveToday: { name: string; halfDay: boolean }[]
+  upcomingHolidays: Holiday[]
+  headcount: {
+    active: number
+    onNotice: number
+    joinedThisMonth: number
+    leftThisMonth: number
+    byDepartment: { department: string; count: number }[]
+  } | null
+  attendanceToday: {
+    workingDay: boolean
+    holidayName: string | null
+    expected: number
+    checkedIn: number
+    notCheckedIn: number
+    late: number
+    onLeave: number
+  } | null
+  payroll: { year: number; month: number; status: string; netPay: number; employees: number; missingSalaries: number } | null
+  backup: { configured: boolean; lastRunUtc: string | null; ok: boolean; file: string | null; sizeMb: number | null; message: string | null } | null
+}
+
+export const dashboardApi = {
+  get: () => apiFetch<Dashboard>('/dashboard'),
+}
+
+export const reportsApi = {
+  employees: (includeLeft: boolean) => apiBlob('/reports/employees' + qs({ includeLeft: includeLeft || undefined })),
+  leaveBalances: (year: number) => apiBlob('/reports/leave-balances' + qs({ year })),
+}

@@ -30,6 +30,7 @@ copy /y "deploy\office\setup.cmd" "%OUT%\" >nul
 copy /y "deploy\office\setup.ps1" "%OUT%\" >nul
 copy /y "deploy\office\uninstall.cmd" "%OUT%\" >nul
 copy /y "deploy\office\README-OFFICE.txt" "%OUT%\" >nul
+for %%f in (backup.ps1 restore.ps1 backup.cmd restore.cmd ADMIN-GUIDE.md) do copy /y "deploy\office\%%f" "%OUT%\" >nul
 for /f %%v in ('git rev-parse --short HEAD 2^>nul') do echo %%v> "%OUT%\VERSION.txt"
 
 echo.

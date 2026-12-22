@@ -50,6 +50,9 @@ TURN ON EMAIL (password reset links, welcome emails, security notices)
 GOOD TO KNOW
   - It runs as the Windows service "Aakam HRMS" and starts by itself when the PC boots.
   - Errors are logged in Event Viewer > Windows Logs > Application, source "AakamHRMS".
-  - Back up the PostgreSQL database "aakam_hrms_prod" regularly (pgAdmin > Backup).
+  - The database is backed up every night at 21:00 to C:\AakamHRMS\backups (newest 14 kept).
+    Keep a second copy off this PC: put a folder path (USB disk or synced cloud folder) in
+    C:\AakamHRMS\backup-copy-to.txt. Back up now: backup.cmd. Restore: restore.cmd.
+    Details, and the monthly routine for HR and payroll, are in ADMIN-GUIDE.md.
   - The address uses plain http, which is fine inside the office. Moving to a cloud server later adds https.
   - uninstall.cmd removes the service and firewall rule but keeps C:\AakamHRMS and the database.
