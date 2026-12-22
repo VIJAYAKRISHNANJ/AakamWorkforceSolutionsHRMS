@@ -536,6 +536,8 @@ public static class AttendanceEndpoints
     {
         var l = await db.AttendanceMonthLocks.FirstOrDefaultAsync(x => x.TenantId == me.TenantId && x.Year == year && x.Month == month);
         if (l is null) return NotFound("That month is not locked.");
+        if (await db.PayrollRuns.AnyAsync(r => r.TenantId == me.TenantId && r.Year == year && r.Month == month))
+            return Bad("Payroll has been run for this month, so its attendance stays locked. Delete the draft payroll first; a finalized payroll cannot be undone.");
         db.AttendanceMonthLocks.Remove(l);
         audit.Record("attendance.month_unlock", null, "attendance_register", $"{year}-{month:D2}", null, me.TenantId);
         await db.SaveChangesAsync();
@@ -545,7 +547,7 @@ public static class AttendanceEndpoints
     // ---------- Helpers ----------
 
     /// <summary>Day results for each employee for the days of the month of <paramref name="first"/> (or from..to within it).</summary>
-    private static async Task<Dictionary<Guid, List<DayResult>>> DaysForAsync(AppDbContext db, Guid tenantId, List<Employee> people,
+    internal static async Task<Dictionary<Guid, List<DayResult>>> DaysForAsync(AppDbContext db, Guid tenantId, List<Employee> people,
         DateOnly first, DateOnly today, AttendanceSettings s, TimeZoneInfo tz, DateOnly? from = null, DateOnly? to = null)
     {
         var start = from ?? first;

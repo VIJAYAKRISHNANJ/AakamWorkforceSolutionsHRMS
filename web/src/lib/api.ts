@@ -685,3 +685,133 @@ export const leaveApi = {
   cancel: (id: string, note = '') => apiFetch<LeaveRequest>(`/leave/requests/${id}/cancel`, { method: 'POST', body: JSON.stringify({ note }) }),
   calendar: (year: number, month: number) => apiFetch<LeaveCalendarEntry[]>('/leave/calendar' + qs({ year, month })),
 }
+
+// ---------- Payroll (MVP Step 6) ----------
+
+export interface PayrollSettings {
+  pfEmployeeRate: number
+  pfEmployerRate: number
+  pfWageCeiling: number
+  pfOnFullBasic: boolean
+  esiEmployeeRate: number
+  esiEmployerRate: number
+  esiWageLimit: number
+  /** "0:0,25000:200" */
+  professionalTaxSlabs: string
+}
+
+export interface Salary {
+  id: string
+  employeeId: string
+  effectiveFrom: string
+  basic: number
+  hra: number
+  specialAllowance: number
+  otherAllowance: number
+  monthlyGross: number
+  pfApplicable: boolean
+  esiApplicable: boolean
+  ptApplicable: boolean
+  monthlyTds: number
+  note: string | null
+  createdAtUtc: string
+}
+
+export type SalaryInput = Omit<Salary, 'id' | 'monthlyGross' | 'createdAtUtc'>
+
+export interface EmployeeSalaryRow {
+  employeeId: string
+  employeeCode: string
+  name: string
+  department: string | null
+  designation: string | null
+  status: EmployeeStatus
+  current: Salary | null
+  upcoming: Salary | null
+}
+
+export interface PayrollRun {
+  id: string
+  year: number
+  month: number
+  status: 'Draft' | 'Finalized'
+  createdAtUtc: string
+  calculatedAtUtc: string | null
+  finalizedAtUtc: string | null
+  finalizedByName: string | null
+  employees: number
+  totalGross: number
+  totalDeductions: number
+  totalNet: number
+  employerContributions: number
+}
+
+export interface Payslip {
+  id: string
+  runId: string
+  employeeId: string
+  employeeCode: string
+  employeeName: string
+  designation: string | null
+  department: string | null
+  daysInMonth: number
+  payableDays: number
+  lopDays: number
+  basic: number
+  hra: number
+  specialAllowance: number
+  otherAllowance: number
+  extraEarnings: number
+  gross: number
+  pfEmployee: number
+  esiEmployee: number
+  professionalTax: number
+  tds: number
+  otherDeductions: number
+  totalDeductions: number
+  netPay: number
+  pfEmployer: number
+  esiEmployer: number
+  note: string | null
+  tdsOverridden: boolean
+}
+
+export interface PayrollRunDetail {
+  run: PayrollRun
+  payslips: Payslip[]
+  missingSalary: { employeeId: string; employeeCode: string; name: string }[]
+}
+
+export interface MyPayslip {
+  id: string
+  year: number
+  month: number
+  gross: number
+  totalDeductions: number
+  netPay: number
+  payableDays: number
+  finalizedAtUtc: string | null
+}
+
+export const payrollApi = {
+  settings: () => apiFetch<PayrollSettings>('/payroll/settings'),
+  saveSettings: (s: PayrollSettings) => apiFetch<PayrollSettings>('/payroll/settings', { method: 'PUT', body: JSON.stringify(s) }),
+
+  salaries: () => apiFetch<EmployeeSalaryRow[]>('/payroll/salaries'),
+  salaryHistory: (employeeId: string) => apiFetch<Salary[]>(`/payroll/salaries/${employeeId}`),
+  saveSalary: (s: SalaryInput) => apiFetch<Salary>('/payroll/salaries', { method: 'POST', body: JSON.stringify(s) }),
+  deleteSalary: (id: string) => apiFetch<void>(`/payroll/salaries/${id}`, { method: 'DELETE' }),
+
+  runs: () => apiFetch<PayrollRun[]>('/payroll/runs'),
+  createRun: (year: number, month: number) => apiFetch<PayrollRunDetail>('/payroll/runs', { method: 'POST', body: JSON.stringify({ year, month }) }),
+  run: (id: string) => apiFetch<PayrollRunDetail>(`/payroll/runs/${id}`),
+  recalculate: (id: string) => apiFetch<PayrollRunDetail>(`/payroll/runs/${id}/recalculate`, { method: 'POST' }),
+  adjust: (runId: string, payslipId: string, a: { extraEarnings: number; otherDeductions: number; tds: number | null; note: string }) =>
+    apiFetch<Payslip>(`/payroll/runs/${runId}/payslips/${payslipId}`, { method: 'PUT', body: JSON.stringify(a) }),
+  finalize: (id: string) => apiFetch<PayrollRunDetail>(`/payroll/runs/${id}/finalize`, { method: 'POST' }),
+  deleteRun: (id: string) => apiFetch<void>(`/payroll/runs/${id}`, { method: 'DELETE' }),
+  exportRun: (id: string) => apiBlob(`/payroll/runs/${id}/export`),
+
+  myPayslips: () => apiFetch<MyPayslip[]>('/payroll/payslips/mine'),
+  payslipPdf: (id: string) => apiBlob(`/payroll/payslips/${id}/pdf`),
+}

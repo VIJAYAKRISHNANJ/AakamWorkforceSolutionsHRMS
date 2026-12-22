@@ -91,3 +91,16 @@ export function formatFileSize(bytes: number) {
 }
 
 export const employeeStatusLabel = (s: string) => (s === 'OnNotice' ? 'On notice' : s === 'Exited' ? 'Left' : s)
+
+/** 125000 → "₹1,25,000" (Indian grouping, whole rupees) */
+export const rupees = (n: number) => '₹' + Math.round(n).toLocaleString('en-IN')
+
+/** Saves a downloaded file under the given name (works on phones too). */
+export function saveBlob(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 10_000)
+}

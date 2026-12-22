@@ -21,6 +21,10 @@
     </PackageReference>
     <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.16" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
+    <!-- Payslip PDFs. Stay on 6.2.x: it is MIT licensed; PDFsharp 6.5+ is AGPL-3.0, which would oblige publishing this app's source. -->
+    <PackageReference Include="PDFsharp-MigraDoc" Version="6.2.4" />
+    <!-- PDFsharp 6.2.4 brings Pkcs 8.0.1, which has security advisories; this pins the fixed version. -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
   </ItemGroup>
 
 </Project>

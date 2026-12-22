@@ -21,6 +21,8 @@ public static class Permissions
     public const string AttendanceManage = "attendance.manage";
     public const string LeaveRead = "leave.read";
     public const string LeaveManage = "leave.manage";
+    public const string PayrollRead = "payroll.read";
+    public const string PayrollManage = "payroll.manage";
 
     public static readonly (string Key, string Module, string Label)[] All =
     [
@@ -37,6 +39,8 @@ public static class Permissions
         (AttendanceManage, "Attendance", "Set shift rules, approve any correction, edit punches and lock months"),
         (LeaveRead, "Leave", "View everyone's leave requests and balances"),
         (LeaveManage, "Leave", "Set leave types and balances, approve or cancel anyone's leave"),
+        (PayrollRead, "Payroll", "View salaries, payroll runs, everyone's payslips and the salary register"),
+        (PayrollManage, "Payroll", "Set salaries and statutory rates, run, adjust and finalize payroll"),
     ];
 
     public static bool IsKnown(string key) => All.Any(p => p.Key == key);
@@ -45,10 +49,10 @@ public static class Permissions
     public static readonly Dictionary<string, string[]> Defaults = new()
     {
         [Roles.SuperAdmin] = All.Select(p => p.Key).ToArray(),
-        [Roles.CompanyAdmin] = [UsersRead, UsersManage, RolesRead, AuditRead, CompanyRead, CompanyManage, EmployeesRead, EmployeesManage, AttendanceRead, AttendanceManage, LeaveRead, LeaveManage],
+        [Roles.CompanyAdmin] = [UsersRead, UsersManage, RolesRead, AuditRead, CompanyRead, CompanyManage, EmployeesRead, EmployeesManage, AttendanceRead, AttendanceManage, LeaveRead, LeaveManage, PayrollRead, PayrollManage],
         [Roles.HRAdmin] = [UsersRead, CompanyRead, CompanyManage, EmployeesRead, EmployeesManage, AttendanceRead, AttendanceManage, LeaveRead, LeaveManage],
         [Roles.Recruiter] = [],
-        [Roles.PayrollAdmin] = [CompanyRead, EmployeesRead, AttendanceRead, LeaveRead],
+        [Roles.PayrollAdmin] = [CompanyRead, EmployeesRead, AttendanceRead, LeaveRead, PayrollRead, PayrollManage],
         [Roles.Manager] = [],
         [Roles.Employee] = [],
         [Roles.ClientUser] = [],

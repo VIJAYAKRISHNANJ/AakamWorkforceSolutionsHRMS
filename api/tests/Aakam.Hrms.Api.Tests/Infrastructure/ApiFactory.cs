@@ -89,8 +89,26 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         NpgsqlConnection.ClearAllPools();
         await using var conn = new NpgsqlConnection(WithDatabase(_serverConnection, "postgres"));
         await conn.OpenAsync();
-        await using var cmd = new NpgsqlCommand($"DROP DATABASE IF EXISTS \"{DatabaseName}\" WITH (FORCE)", conn);
-        await cmd.ExecuteNonQueryAsync();
+        // A PostgreSQL background worker (e.g. autovacuum) may briefly hold the database; FORCE cannot end those for a
+        // non-superuser, so retry. A temporary test database left behind is harmless and does not fail the run.
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                await using var cmd = new NpgsqlCommand($"DROP DATABASE IF EXISTS \"{DatabaseName}\" WITH (FORCE)", conn);
+                await cmd.ExecuteNonQueryAsync();
+                return;
+            }
+            catch (PostgresException e) when (e.SqlState is "42501" or "55006" && attempt < 6)
+            {
+                await Task.Delay(500 * attempt);
+            }
+            catch (PostgresException e) when (e.SqlState is "42501" or "55006")
+            {
+                Console.WriteLine($"Could not drop test database {DatabaseName}: {e.MessageText}");
+                return;
+            }
+        }
     }
 
     private void SetEnv(string name, string value)

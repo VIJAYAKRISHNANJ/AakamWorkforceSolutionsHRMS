@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   LogOut,
   MapPin,
+  Receipt,
   Shield,
   Target,
   UserPlus,
@@ -52,7 +53,8 @@ export const NAV: NavItem[] = [
   { path: '/leave', label: 'Leave', icon: CalendarDays, phase: 10, section: 'Workforce', description: 'Apply for leave, see your balance and the team calendar; HR sets leave types and balances.' },
   { path: '/deployments', label: 'Deployments', icon: MapPin, phase: 12, section: 'Workforce', description: 'Client deployments, timesheets, billing and margins.' },
 
-  { path: '/payroll', label: 'Payroll', icon: Wallet, phase: 11, section: 'Payroll', description: 'Salary structures, payroll runs, statutory files and payslips.' },
+  { path: '/payslips', label: 'My payslips', icon: Receipt, phase: 6, section: 'Payroll', description: 'Your monthly payslips as PDFs.' },
+  { path: '/payroll', label: 'Payroll', icon: Wallet, phase: 6, section: 'Payroll', description: 'Salaries, PF / ESI / PT rates, monthly payroll runs and the salary register.', anyPermission: ['payroll.read'] },
   { path: '/exit', label: 'Exit & F&F', icon: LogOut, phase: 13, section: 'Payroll', description: 'Resignations, clearances and full & final settlement.' },
 
   { path: '/performance', label: 'Performance', icon: Target, phase: 14, section: 'Growth', description: 'Goals, KPIs, reviews and ratings.' },

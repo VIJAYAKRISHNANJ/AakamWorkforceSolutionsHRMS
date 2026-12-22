@@ -28,6 +28,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<LeaveType> LeaveTypes => Set<LeaveType>();
     public DbSet<LeaveAllocation> LeaveAllocations => Set<LeaveAllocation>();
     public DbSet<LeaveRequest> LeaveRequests => Set<LeaveRequest>();
+    public DbSet<PayrollSettings> PayrollSettings => Set<PayrollSettings>();
+    public DbSet<SalaryStructure> SalaryStructures => Set<SalaryStructure>();
+    public DbSet<PayrollRun> PayrollRuns => Set<PayrollRun>();
+    public DbSet<Payslip> Payslips => Set<Payslip>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -292,6 +296,61 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             e.HasIndex(x => new { x.EmployeeId, x.FromDate });
             e.HasOne<Employee>().WithMany().HasForeignKey(x => x.EmployeeId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne(x => x.LeaveType).WithMany().HasForeignKey(x => x.LeaveTypeId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<PayrollSettings>(e =>
+        {
+            e.ToTable("payroll_settings");
+            e.HasKey(x => x.TenantId);
+            e.Property(x => x.PfEmployeeRate).HasPrecision(5, 2);
+            e.Property(x => x.PfEmployerRate).HasPrecision(5, 2);
+            e.Property(x => x.EsiEmployeeRate).HasPrecision(5, 2);
+            e.Property(x => x.EsiEmployerRate).HasPrecision(5, 2);
+            e.Property(x => x.PfWageCeiling).HasPrecision(12, 2);
+            e.Property(x => x.EsiWageLimit).HasPrecision(12, 2);
+            e.Property(x => x.ProfessionalTaxSlabs).HasMaxLength(300);
+            e.HasOne<Tenant>().WithOne().HasForeignKey<PayrollSettings>(x => x.TenantId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<SalaryStructure>(e =>
+        {
+            e.ToTable("salary_structures");
+            e.Ignore(x => x.MonthlyGross);
+            foreach (var p in new[] { nameof(SalaryStructure.Basic), nameof(SalaryStructure.Hra), nameof(SalaryStructure.SpecialAllowance),
+                         nameof(SalaryStructure.OtherAllowance), nameof(SalaryStructure.MonthlyTds) })
+                e.Property(p).HasPrecision(12, 2);
+            e.Property(x => x.Note).HasMaxLength(300);
+            e.HasIndex(x => new { x.EmployeeId, x.EffectiveFrom }).IsUnique();
+            e.HasOne<Employee>().WithMany().HasForeignKey(x => x.EmployeeId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<PayrollRun>(e =>
+        {
+            e.ToTable("payroll_runs");
+            e.Property(x => x.Status).HasMaxLength(20);
+            e.HasIndex(x => new { x.TenantId, x.Year, x.Month }).IsUnique();
+            e.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<Payslip>(e =>
+        {
+            e.ToTable("payslips");
+            foreach (var p in typeof(Payslip).GetProperties().Where(p => p.PropertyType == typeof(decimal)))
+                e.Property(p.Name).HasPrecision(12, 2);
+            e.Property(x => x.EmployeeCode).HasMaxLength(20);
+            e.Property(x => x.EmployeeName).HasMaxLength(200);
+            e.Property(x => x.Designation).HasMaxLength(100);
+            e.Property(x => x.Department).HasMaxLength(100);
+            e.Property(x => x.Pan).HasMaxLength(10);
+            e.Property(x => x.Uan).HasMaxLength(12);
+            e.Property(x => x.EsiNumber).HasMaxLength(17);
+            e.Property(x => x.BankName).HasMaxLength(100);
+            e.Property(x => x.BankAccountNumber).HasMaxLength(20);
+            e.Property(x => x.Note).HasMaxLength(300);
+            e.HasIndex(x => new { x.RunId, x.EmployeeId }).IsUnique();
+            e.HasIndex(x => x.EmployeeId);
+            e.HasOne<PayrollRun>().WithMany().HasForeignKey(x => x.RunId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Employee>().WithMany().HasForeignKey(x => x.EmployeeId).OnDelete(DeleteBehavior.Restrict);
         });
     }
 }
