@@ -183,7 +183,7 @@ public static class UserEndpoints
     private static Task<AppUser?> Find(AppDbContext db, CurrentUser me, Guid id) =>
         db.Users.FirstOrDefaultAsync(u => u.Id == id && u.TenantId == me.TenantId);
 
-    private static async Task<Dictionary<Guid, List<string>>> RolesOf(AppDbContext db, List<Guid> userIds) =>
+    internal static async Task<Dictionary<Guid, List<string>>> RolesOf(AppDbContext db, List<Guid> userIds) =>
         (await (from ur in db.UserRoles
                 join r in db.Roles on ur.RoleId equals r.Id
                 where userIds.Contains(ur.UserId)
@@ -191,7 +191,7 @@ public static class UserEndpoints
         .GroupBy(x => x.UserId)
         .ToDictionary(g => g.Key, g => g.Select(x => x.Name!).OrderBy(n => n).ToList());
 
-    private static UserListItem ToItem(AppUser u, Dictionary<Guid, List<string>> roles) => new(
+    internal static UserListItem ToItem(AppUser u, Dictionary<Guid, List<string>> roles) => new(
         u.Id, u.FullName, u.Email ?? "", roles.GetValueOrDefault(u.Id) ?? [], u.IsActive,
         u.LockoutEnd is { } end && end > DateTimeOffset.UtcNow, u.MustChangePassword, u.LastLoginAtUtc, u.CreatedAtUtc);
 
@@ -207,7 +207,7 @@ public static class UserEndpoints
 
 
     /// <summary>A random 14-character password that meets the policy; shown to the admin once.</summary>
-    private static string TemporaryPassword()
+    internal static string TemporaryPassword()
     {
         const string upper = "ABCDEFGHJKLMNPQRSTUVWXYZ", lower = "abcdefghijkmnpqrstuvwxyz", digits = "23456789", symbols = "!@#$%*?";
         const string all = upper + lower + digits + symbols;
@@ -222,7 +222,7 @@ public static class UserEndpoints
         return new string(chars.OrderBy(_ => RandomNumberGenerator.GetInt32(1000)).ToArray());
     }
 
-    private static string SignInUrl(AppOptions app) => app.PublicUrl.TrimEnd('/') + "/login";
+    internal static string SignInUrl(AppOptions app) => app.PublicUrl.TrimEnd('/') + "/login";
 
     private static IResult Bad(string detail) => Results.Problem(statusCode: 400, title: "Check the details", detail: detail);
     private static IResult NotFound() => Results.Problem(statusCode: 404, title: "Not found", detail: "That user does not exist.");

@@ -28,6 +28,25 @@ const ACTION_LABELS: Record<string, string> = {
   'user.unlock': 'Unlocked user',
   'user.reset_password': 'Reset user password',
   'role.permissions': 'Changed role permissions',
+  'company.update': 'Updated company details',
+  'company.logo.set': 'Changed company logo',
+  'company.logo.remove': 'Removed company logo',
+  'department.create': 'Added department',
+  'department.update': 'Updated department',
+  'designation.create': 'Added designation',
+  'designation.update': 'Updated designation',
+  'holiday.create': 'Added holiday',
+  'holiday.update': 'Updated holiday',
+  'holiday.delete': 'Deleted holiday',
+  'employee.create': 'Added employee',
+  'employee.update': 'Updated employee',
+  'employee.self_update': 'Updated own profile',
+  'employee.import': 'Imported employees',
+  'employee.account_create': 'Created employee sign-in',
+  'employee.account_link': 'Linked employee sign-in',
+  'employee.account_unlink': 'Unlinked employee sign-in',
+  'employee.document_upload': 'Uploaded employee document',
+  'employee.document_delete': 'Deleted employee document',
 }
 
 export const actionLabel = (a: string) => ACTION_LABELS[a] ?? a
@@ -57,3 +76,18 @@ export function timeAgo(iso: string) {
   if (seconds < 86400) return `${Math.floor(seconds / 3600)} h ago`
   return formatDateTime(iso)
 }
+
+/** A yyyy-mm-dd date as 14 Mar 2026 (read as a local date, so it never shifts a day). */
+export function formatDate(iso: string | null | undefined) {
+  if (!iso) return '—'
+  const [y, m, d] = iso.slice(0, 10).split('-').map(Number)
+  return new Date(y, m - 1, d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+}
+
+export function formatFileSize(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`
+}
+
+export const employeeStatusLabel = (s: string) => (s === 'OnNotice' ? 'On notice' : s === 'Exited' ? 'Left' : s)

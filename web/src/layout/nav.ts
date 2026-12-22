@@ -14,6 +14,7 @@ import {
   Shield,
   Target,
   UserPlus,
+  UserRound,
   Users,
   Wallet,
   Handshake,
@@ -36,9 +37,10 @@ export const NAV: NavItem[] = [
   { path: '/', label: 'Dashboard', icon: LayoutDashboard, phase: 1, section: 'Overview', description: 'Role-based dashboard with live tiles.' },
   { path: '/approvals', label: 'My Approvals', icon: CheckSquare, phase: 2, section: 'Overview', description: 'Every request waiting for your decision, across modules.' },
   { path: '/notifications', label: 'Notifications', icon: Bell, phase: 1, section: 'Overview', description: 'In-app alerts and reminders.' },
+  { path: '/profile', label: 'My profile', icon: UserRound, phase: 4, section: 'Overview', description: 'Your own employee record and documents.' },
 
   { path: '/organization', label: 'Organization', icon: Building2, phase: 3, section: 'Organization', description: 'Company details, departments, designations and the holiday calendar.' },
-  { path: '/employees', label: 'Employees', icon: Users, phase: 4, section: 'Organization', description: 'Employee master, documents, directory and org chart.' },
+  { path: '/employees', label: 'Employees', icon: Users, phase: 4, section: 'Organization', description: 'Staff directory, employee records, documents and Excel import.' },
 
   { path: '/clients', label: 'Clients', icon: Handshake, phase: 5, section: 'Recruitment', description: 'Clients, contacts, contracts and client dashboard.' },
   { path: '/requisitions', label: 'Requisitions', icon: ClipboardList, phase: 5, section: 'Recruitment', description: 'Job requisitions, vacancies and recruiter assignment.' },
@@ -61,7 +63,7 @@ export const NAV: NavItem[] = [
 ]
 
 /** Bottom tab bar on phones: the five most-used destinations */
-export const MOBILE_TABS = ['/', '/attendance', '/leave', '/approvals'] as const
+export const MOBILE_TABS = ['/', '/attendance', '/leave', '/profile'] as const
 
 /** Navigation items the user may see */
 export function visibleNav(permissions: string[] | undefined): NavItem[] {

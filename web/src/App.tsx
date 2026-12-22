@@ -11,6 +11,8 @@ import { ModulePlaceholder } from './pages/ModulePlaceholder'
 import { AdminPage } from './pages/admin/AdminPage'
 import { NotificationsPage } from './pages/NotificationsPage'
 import { OrganizationPage } from './pages/organization/OrganizationPage'
+import { EmployeesPage } from './pages/employees/EmployeesPage'
+import { MyProfilePage } from './pages/employees/MyProfilePage'
 
 function RequireAuth({ children, allowPasswordChange = false }: { children: ReactNode; allowPasswordChange?: boolean }) {
   const { user } = useAuth()
@@ -48,7 +50,9 @@ export default function App() {
             <Route path="admin/*" element={<AdminPage />} />
             <Route path="notifications" element={<NotificationsPage />} />
             <Route path="organization/*" element={<OrganizationPage />} />
-            {NAV.filter((n) => !['/', '/admin', '/notifications', '/organization'].includes(n.path)).map((n) => (
+            <Route path="employees/*" element={<EmployeesPage />} />
+            <Route path="profile" element={<MyProfilePage />} />
+            {NAV.filter((n) => !['/', '/admin', '/notifications', '/organization', '/employees', '/profile'].includes(n.path)).map((n) => (
               <Route key={n.path} path={n.path.slice(1) + '/*'} element={<ModulePlaceholder item={n} />} />
             ))}
           </Route>

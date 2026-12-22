@@ -49,7 +49,7 @@ function RolePicker(props: { roles: RoleInfo[]; value: string[]; onChange: (v: s
   )
 }
 
-function TempPasswordNotice(props: { name: string; password: string; emailed: boolean; onClose: () => void }) {
+export function TempPasswordNotice(props: { name: string; password: string; emailed: boolean; onClose: () => void }) {
   const { name, password, emailed, onClose } = props
   const [copied, setCopied] = useState(false)
   return (

@@ -18,6 +18,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<Designation> Designations => Set<Designation>();
     public DbSet<Holiday> Holidays => Set<Holiday>();
     public DbSet<SeededPermission> SeededPermissions => Set<SeededPermission>();
+    public DbSet<Employee> Employees => Set<Employee>();
+    public DbSet<EmployeeDocument> EmployeeDocuments => Set<EmployeeDocument>();
+    public DbSet<EmployeeDocumentContent> EmployeeDocumentContents => Set<EmployeeDocumentContent>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -159,6 +162,61 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             e.ToTable("seeded_permissions");
             e.HasKey(x => x.Key);
             e.Property(x => x.Key).HasMaxLength(100);
+        });
+
+        b.Entity<Employee>(e =>
+        {
+            e.ToTable("employees");
+            e.Ignore(x => x.FullName);
+            e.Property(x => x.EmployeeCode).HasMaxLength(20);
+            e.Property(x => x.FirstName).HasMaxLength(100);
+            e.Property(x => x.LastName).HasMaxLength(100);
+            e.Property(x => x.Gender).HasMaxLength(20);
+            e.Property(x => x.MaritalStatus).HasMaxLength(20);
+            e.Property(x => x.BloodGroup).HasMaxLength(5);
+            e.Property(x => x.WorkEmail).HasMaxLength(256);
+            e.Property(x => x.PersonalEmail).HasMaxLength(256);
+            e.Property(x => x.Phone).HasMaxLength(20);
+            e.Property(x => x.AlternatePhone).HasMaxLength(20);
+            e.Property(x => x.CurrentAddress).HasMaxLength(500);
+            e.Property(x => x.PermanentAddress).HasMaxLength(500);
+            e.Property(x => x.EmploymentType).HasMaxLength(20);
+            e.Property(x => x.Status).HasMaxLength(20);
+            e.Property(x => x.WorkLocation).HasMaxLength(100);
+            e.Property(x => x.BankName).HasMaxLength(100);
+            e.Property(x => x.BankAccountNumber).HasMaxLength(20);
+            e.Property(x => x.BankIfsc).HasMaxLength(11);
+            e.Property(x => x.Pan).HasMaxLength(10);
+            e.Property(x => x.Uan).HasMaxLength(12);
+            e.Property(x => x.EsiNumber).HasMaxLength(17);
+            e.Property(x => x.EmergencyContactName).HasMaxLength(100);
+            e.Property(x => x.EmergencyContactRelation).HasMaxLength(50);
+            e.Property(x => x.EmergencyContactPhone).HasMaxLength(20);
+            e.HasIndex(x => new { x.TenantId, x.EmployeeCode }).IsUnique();
+            e.HasIndex(x => x.UserId).IsUnique();
+            e.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Department).WithMany().HasForeignKey(x => x.DepartmentId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Designation).WithMany().HasForeignKey(x => x.DesignationId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Manager).WithMany().HasForeignKey(x => x.ManagerId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<AppUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.SetNull);
+        });
+
+        b.Entity<EmployeeDocument>(e =>
+        {
+            e.ToTable("employee_documents");
+            e.Property(x => x.Category).HasMaxLength(50);
+            e.Property(x => x.FileName).HasMaxLength(200);
+            e.Property(x => x.ContentType).HasMaxLength(100);
+            e.Property(x => x.Note).HasMaxLength(300);
+            e.HasIndex(x => new { x.EmployeeId, x.UploadedAtUtc });
+            e.HasOne<Employee>().WithMany().HasForeignKey(x => x.EmployeeId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<EmployeeDocumentContent>(e =>
+        {
+            e.ToTable("employee_document_contents");
+            e.HasKey(x => x.DocumentId);
+            e.HasOne<EmployeeDocument>().WithOne().HasForeignKey<EmployeeDocumentContent>(x => x.DocumentId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

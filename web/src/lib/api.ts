@@ -51,9 +51,20 @@ export function setUnauthorizedHandler(handler: (() => void) | null) {
 }
 
 export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const res = await send(path, init)
+  return (res.status === 204 ? undefined : await res.json()) as T
+}
+
+/** For file downloads and previews: the response body as a Blob, sent with the sign-in token. */
+export async function apiBlob(path: string): Promise<Blob> {
+  return (await send(path, {})).blob()
+}
+
+async function send(path: string, init: RequestInit): Promise<Response> {
   const headers = new Headers(init.headers)
   headers.set('Accept', 'application/json')
-  if (init.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
+  // FormData (file uploads) sets its own multipart Content-Type with the boundary
+  if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
   const token = tokenStore.get()
   if (token) headers.set('Authorization', `Bearer ${token}`)
 
@@ -77,7 +88,7 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
     }
     throw new ApiError(message, res.status)
   }
-  return (res.status === 204 ? undefined : await res.json()) as T
+  return res
 }
 
 export const authApi = {
@@ -282,4 +293,146 @@ export const orgApi = {
   saveHoliday: (h: { id?: string; date: string; name: string; type: HolidayType }) =>
     apiFetch<Holiday>(h.id ? `/holidays/${h.id}` : '/holidays', { method: h.id ? 'PUT' : 'POST', body: JSON.stringify(h) }),
   deleteHoliday: (id: string) => apiFetch<void>(`/holidays/${id}`, { method: 'DELETE' }),
+}
+
+// ---------- Employees (MVP Step 3) ----------
+
+export type EmploymentType = 'Permanent' | 'Probation' | 'Contract' | 'Intern'
+export type EmployeeStatus = 'Active' | 'OnNotice' | 'Exited'
+
+export interface EmployeeListItem {
+  id: string
+  employeeCode: string
+  fullName: string
+  department: string | null
+  designation: string | null
+  workEmail: string | null
+  phone: string | null
+  status: EmployeeStatus
+  hasAccount: boolean
+}
+
+/** The fields the Add / Edit form sends (dates as yyyy-mm-dd). */
+export interface EmployeeInput {
+  employeeCode: string | null
+  firstName: string
+  lastName: string | null
+  gender: string | null
+  dateOfBirth: string | null
+  maritalStatus: string | null
+  bloodGroup: string | null
+  workEmail: string | null
+  personalEmail: string | null
+  phone: string | null
+  alternatePhone: string | null
+  currentAddress: string | null
+  permanentAddress: string | null
+  departmentId: string | null
+  designationId: string | null
+  managerId: string | null
+  dateOfJoining: string | null
+  employmentType: EmploymentType
+  status: EmployeeStatus
+  exitDate: string | null
+  workLocation: string | null
+  bankName: string | null
+  bankAccountNumber: string | null
+  bankIfsc: string | null
+  pan: string | null
+  uan: string | null
+  esiNumber: string | null
+  emergencyContactName: string | null
+  emergencyContactRelation: string | null
+  emergencyContactPhone: string | null
+}
+
+export interface Employee extends Omit<EmployeeInput, 'dateOfJoining'> {
+  id: string
+  employeeCode: string
+  fullName: string
+  dateOfJoining: string
+  departmentName: string | null
+  designationName: string | null
+  managerName: string | null
+  userId: string | null
+  accountEmail: string | null
+  accountActive: boolean | null
+  createdAtUtc: string
+  updatedAtUtc: string | null
+}
+
+export type MyProfileUpdate = Pick<
+  EmployeeInput,
+  | 'phone'
+  | 'alternatePhone'
+  | 'personalEmail'
+  | 'currentAddress'
+  | 'permanentAddress'
+  | 'maritalStatus'
+  | 'bloodGroup'
+  | 'emergencyContactName'
+  | 'emergencyContactRelation'
+  | 'emergencyContactPhone'
+>
+
+export interface EmployeeDocument {
+  id: string
+  category: string
+  fileName: string
+  contentType: string
+  sizeBytes: number
+  note: string | null
+  uploadedAtUtc: string
+  uploadedByName: string | null
+}
+
+export interface ImportRow {
+  row: number
+  employeeCode: string | null
+  name: string | null
+  errors: string[]
+}
+
+export interface ImportResult {
+  imported: boolean
+  total: number
+  valid: number
+  rows: ImportRow[]
+}
+
+export const employeesApi = {
+  list: (f: { search?: string; departmentId?: string; status?: string; page?: number; pageSize?: number }) =>
+    apiFetch<Paged<EmployeeListItem>>('/employees' + qs(f)),
+  get: (id: string) => apiFetch<Employee>(`/employees/${id}`),
+  create: (e: EmployeeInput) => apiFetch<Employee>('/employees', { method: 'POST', body: JSON.stringify(e) }),
+  update: (id: string, e: EmployeeInput) => apiFetch<Employee>(`/employees/${id}`, { method: 'PUT', body: JSON.stringify(e) }),
+
+  mine: () => apiFetch<Employee>('/employees/me'),
+  updateMine: (u: MyProfileUpdate) => apiFetch<Employee>('/employees/me', { method: 'PUT', body: JSON.stringify(u) }),
+
+  linkableUsers: () => apiFetch<{ id: string; fullName: string; email: string }[]>('/employees/linkable-users'),
+  createAccount: (id: string, sendEmail: boolean) =>
+    apiFetch<TempPasswordResponse>(`/employees/${id}/account`, { method: 'POST', body: JSON.stringify({ sendEmail }) }),
+  linkAccount: (id: string, linkUserId: string) =>
+    apiFetch<Employee>(`/employees/${id}/account`, { method: 'POST', body: JSON.stringify({ linkUserId }) }),
+  unlinkAccount: (id: string) => apiFetch<Employee>(`/employees/${id}/account`, { method: 'DELETE' }),
+
+  documentCategories: () => apiFetch<string[]>('/employees/document-categories'),
+  documents: (id: string) => apiFetch<EmployeeDocument[]>(`/employees/${id}/documents`),
+  uploadDocument: (id: string, file: File, category: string, note: string) => {
+    const form = new FormData()
+    form.append('file', file)
+    form.append('category', category)
+    if (note) form.append('note', note)
+    return apiFetch<EmployeeDocument>(`/employees/${id}/documents`, { method: 'POST', body: form })
+  },
+  documentFile: (docId: string) => apiBlob(`/employees/documents/${docId}/file`),
+  deleteDocument: (docId: string) => apiFetch<void>(`/employees/documents/${docId}`, { method: 'DELETE' }),
+
+  importTemplate: () => apiBlob('/employees/import/template'),
+  importFile: (file: File, dryRun: boolean) => {
+    const form = new FormData()
+    form.append('file', file)
+    return apiFetch<ImportResult>(`/employees/import?dryRun=${dryRun}`, { method: 'POST', body: form })
+  },
 }

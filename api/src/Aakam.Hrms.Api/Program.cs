@@ -182,6 +182,9 @@ v1.MapRoleEndpoints();
 v1.MapAuditEndpoints();
 v1.MapNotificationEndpoints();
 v1.MapOrganizationEndpoints();
+v1.MapEmployeeImportEndpoints();
+v1.MapEmployeeDocumentEndpoints();
+v1.MapEmployeeEndpoints();
 
 if (servesWeb)
 {
